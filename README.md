@@ -46,6 +46,7 @@ NN-topic/
   viz.json           title, blurb and tab list shown on the directory page
   package.json       dependencies, plus `npm run build` / `npm run serve`
 shared/nav.js        URL #tab/step, contents panel, "All topics" link (bundled into every topic)
+shared/stage-fit.js  scales the text over the canvas with the canvas (narrow screens)
 tools/build-app.sh   builds one topic → NN-topic/dist/
 tools/make-landing.mjs   writes the directory page from every viz.json
 tools/jump.py        screenshots of chosen steps (Playwright)

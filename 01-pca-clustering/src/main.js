@@ -20,6 +20,7 @@ import {
 } from 'manim-web';
 import renderMathInElement from 'katex/contrib/auto-render';
 import { installNav } from '../../shared/nav.js';
+import '../../shared/stage-fit.js';
 
 // ════════════════════════════ palette ════════════════════════════
 const C = {

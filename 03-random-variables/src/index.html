@@ -17,6 +17,8 @@
   header .sub { color:#555; font-size:14px; }
   #stage { position:relative; width:100%; aspect-ratio:14/8; border-radius:4px; overflow:hidden; background:#000; touch-action:none; outline:1px solid #1a1a1a; }
   #stage canvas { width:100% !important; height:100% !important; display:block; }
+  /* text over the canvas: laid out at full stage size, scaled by --fit (shared/stage-fit.js) */
+  #overlay { position:absolute; left:0; top:0; width:1140px; aspect-ratio:14/8; transform:scale(var(--fit, 1)); transform-origin:0 0; pointer-events:none; z-index:2; }
   #capbox { min-height:96px; padding:14px 4px 4px; text-align:center; }
   #capbox.in { animation:fade .45s ease; }
   @keyframes fade { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
@@ -55,13 +57,20 @@
   #dots button.done { background:#3c6a7a; }
   #dots button.on { background:var(--yellow); }
   #dots button:hover { background:var(--blue); }
+  @media (max-width: 600px) {  /* phones: let the header and the step bar wrap, smaller caption */
+    header { flex-wrap:wrap; row-gap:2px; }
+    #cap { font-size:20px; }
+    #sub { font-size:15px; }
+    .bar { flex-wrap:wrap; }
+    #dots { flex-basis:100%; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header><h1>Random Variables, <span>step by step</span></h1><div class="sub">Data C100</div></header>
   <nav id="tabs"></nav>
-  <div id="stage"><img id="snap" alt=""><div id="hud"></div></div>
+  <div id="stage"><img id="snap" alt=""><div id="overlay"><div id="hud"></div></div></div>
   <div id="capbox">
     <div id="kick"></div>
         <div id="cap"></div>
