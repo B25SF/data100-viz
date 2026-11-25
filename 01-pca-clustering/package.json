@@ -1,0 +1,15 @@
+{
+  "name": "data100-viz-pca-clustering",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PCA & clustering, step by step (Discussion 13)",
+  "scripts": {
+    "build": "bash build.sh",
+    "serve": "python -m http.server 8765 -d dist"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "katex": "^0.19.1",
+    "manim-web": "^0.42.0"
+  }
+}

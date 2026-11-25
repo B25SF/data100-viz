@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data 100 · step-by-step visualizations</title>
+<link rel="stylesheet" href="01-pca-clustering/katex/katex.min.css">
+<style>
+  :root { --blue:#58C4DD; --mute:#8a8a8a; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:#000; color:#eee; }
+  body { font-family:KaTeX_Main, "Latin Modern Roman", "CMU Serif", Georgia, serif; }
+  .wrap { max-width:760px; margin:0 auto; padding:56px 24px; }
+  h1 { font-weight:normal; font-size:30px; margin:0 0 6px; }
+  h1 span { color:var(--blue); }
+  .sub { color:#555; font-size:15px; margin-bottom:36px; }
+  a.card { display:block; text-decoration:none; color:inherit; border:1px solid #222; border-radius:4px;
+           padding:16px 20px; margin-bottom:12px; transition:border-color .15s; }
+  a.card:hover { border-color:var(--blue); }
+  .n { color:var(--blue); font-size:14px; letter-spacing:1.5px; margin-right:10px; }
+  .t { font-size:21px; }
+  .d { color:var(--mute); font-size:15px; margin-top:4px; }
+  .tag { font-size:12px; color:#666; border:1px solid #333; border-radius:3px; padding:1px 6px; margin-left:8px; vertical-align:middle; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Data 100, <span>step by step</span></h1>
+  <div class="sub">Animated walkthroughs where every number shows where it came from.</div>
+
+  <a class="card" href="01-pca-clustering/index.html">
+    <div><span class="n">01</span><span class="t">PCA &amp; Clustering</span></div>
+    <div class="d">PCA, K-means, hierarchical clustering, silhouette scores</div>
+  </a>
+  <a class="card" href="02-logistic-regression/index.html">
+    <div><span class="n">02</span><span class="t">Logistic Regression &amp; Classification</span></div>
+    <div class="d">Predictions, cross-entropy loss, decision boundary, confusion matrix, ROC</div>
+  </a>
+  <a class="card" href="03-random-variables/index.html">
+    <div><span class="n">03</span><span class="t">Random Variables</span><span class="tag">draft</span></div>
+    <div class="d">Outcomes → numbers, distributions, histograms (coin toss, choosing groups of students)</div>
+  </a>
+</div>
+</body>
+</html>

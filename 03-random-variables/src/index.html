@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Random Variables, step by step · Data 100</title>
+<link rel="stylesheet" href="katex/katex.min.css">
+<style>
+  :root { --mute:#8a8a8a; --blue:#58C4DD; --yellow:#FFFF00; --green:#83C167; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:#000; color:#eee; }
+  body { font-family:KaTeX_Main, "Latin Modern Roman", "CMU Serif", Georgia, serif; }
+  .wrap { max-width:1180px; margin:0 auto; padding:14px 20px 24px; }
+  header { display:flex; align-items:baseline; gap:14px; margin-bottom:10px; }
+  header h1 { margin:0; font-weight:normal; font-size:24px; }
+  header h1 span { color:var(--blue); }
+  header .sub { color:#555; font-size:14px; }
+  #stage { position:relative; width:100%; aspect-ratio:14/8; border-radius:4px; overflow:hidden; background:#000; touch-action:none; outline:1px solid #1a1a1a; }
+  #stage canvas { width:100% !important; height:100% !important; display:block; }
+  #tip { position:absolute; display:none; pointer-events:none; background:rgba(14,14,14,.95); border:1px solid #333; border-radius:4px; padding:7px 10px; font-size:15px; line-height:1.4; z-index:5; }
+  .tt-tab { border-collapse:collapse; font-size:14px; margin-top:3px; }
+  .tt-tab td { padding:0 10px 0 0; }
+  #capbox { min-height:96px; padding:14px 4px 4px; text-align:center; }
+  #capbox.in { animation:fade .45s ease; }
+  @keyframes fade { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+  #tabs { display:flex; gap:4px; margin-bottom:10px; flex-wrap:wrap; }
+  #tabs button { border:none; border-bottom:2px solid transparent; border-radius:0; background:none; color:#777; padding:6px 10px 7px; font-size:16px; }
+  #tabs button span { color:#444; margin-right:7px; font-size:14px; }
+  #tabs button.on { color:#fff; border-bottom-color:var(--blue); }
+  #tabs button.on span { color:var(--blue); }
+  #tabs button:hover { color:#ddd; border-bottom-color:#333; }
+  #snap { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; visibility:hidden; opacity:0; z-index:3; }
+  #tabs .grp { color:#555; font-size:12px; letter-spacing:1.5px; text-transform:uppercase; align-self:center; margin:0 2px 0 10px; }
+  #tabs .grp:first-child { margin-left:0; }
+  #live { position:absolute; display:none; pointer-events:none; z-index:2; font-size:15px; line-height:1.55; color:#ddd; }
+  #live .lv-h { color:#8a8a8a; font-size:13px; letter-spacing:.5px; margin:6px 0 2px; }
+  #live .lv-big { font-size:18px; margin-bottom:4px; }
+  #live .lv-dim { color:#777; }
+  #live .lv-t { border-collapse:collapse; font-size:13.5px; width:100%; }
+  #live .lv-t th { color:#777; font-weight:normal; text-align:left; padding:1px 6px 1px 0; }
+  #live .lv-t td { padding:1px 6px 1px 0; }
+  #live .lv-t tr.above td { color:#555; }
+  #hud { position:absolute; inset:0; pointer-events:none; z-index:2; }
+  #hud .hud-i { position:absolute; white-space:nowrap; color:#ddd; font-size:15px; }
+  #hud.fadein .hud-i { animation: hudin .6s ease-out; }
+  @keyframes hudin { from { opacity:0 } to { opacity:1 } }
+  .ctl input[type=checkbox] { accent-color:#58C4DD; width:16px; height:16px; }
+  .ctl { display:flex; gap:18px; justify-content:center; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:16px; color:#bbb; }
+  .ctl label { display:flex; align-items:center; gap:8px; }
+  .ctl input[type=range] { width:180px; accent-color:#58C4DD; }
+  .ctl .val { display:inline-block; min-width:48px; text-align:left; color:#fff; }
+  .ctl select { font-family:inherit; font-size:15px; background:#0e0e0e; color:#eee; border:1px solid #333; border-radius:4px; padding:4px 8px; }
+  #kick { color:#58C4DD; font-size:13px; letter-spacing:1.5px; text-transform:uppercase; min-height:16px; }
+  #dots .chap { display:inline-flex; flex-direction:column; align-items:center; gap:4px; margin-left:14px; }
+  #dots .chap-dots { display:flex; gap:6px; }
+  #dots .chap-name { font-size:11px; color:#555; white-space:nowrap; }
+  #dots .chap.cur .chap-name { color:#bbb; }
+  #count { color:#555; font-size:14px; margin-left:auto; }
+  #cap { font-size:25px; margin:3px 0 2px; color:#fff; }
+  #sub { font-size:17px; color:var(--mute); }
+  #ans { display:inline-block; margin-top:8px; font-size:17px; color:var(--green); border:1px solid #2e4a22; background:#0b1408; border-radius:3px; padding:3px 12px; }
+  #sbx { margin-top:8px; }
+  #sbinfo { display:block; margin-top:6px; font-size:16px; line-height:1.5; }
+  #sbstatus { margin-left:8px; color:var(--green); }
+  .bar { display:flex; align-items:center; gap:10px; margin-top:12px; }
+  button { font-family:inherit; font-size:16px; color:#eee; background:#0e0e0e; border:1px solid #333; border-radius:4px; padding:6px 15px; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--blue); color:var(--blue); }
+  button:disabled { opacity:.3; cursor:default; }
+  #next { border-color:var(--blue); color:var(--blue); }
+  #dots { display:flex; gap:6px; flex-wrap:wrap; }
+  #dots button { width:12px; height:12px; padding:0; border-radius:50%; background:#222; border:none; }
+  #dots button.done { background:#3c6a7a; }
+  #dots button.on { background:var(--yellow); }
+  #dots button:hover { background:var(--blue); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Random Variables, <span>step by step</span></h1><div class="sub">Data C100</div></header>
+  <nav id="tabs"></nav>
+  <div id="stage"><img id="snap" alt=""><div id="live"></div><div id="hud"></div><div id="tip"></div></div>
+  <div id="capbox">
+    <div id="kick"></div>
+        <div id="cap"></div>
+    <div id="sub"></div>
+    <div id="ans"></div>
+    <div id="ctl"></div>
+  </div>
+  <div class="bar">
+    <button id="prev">←</button>
+    <button id="replay">↻ Replay</button>
+    <button id="next">Next →</button>
+    <span id="count"></span><div id="dots"></div>
+  </div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

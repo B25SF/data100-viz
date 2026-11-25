@@ -1,0 +1,21 @@
+# dependencies
+node_modules/
+
+# build output (rebuild with `bash build-all.sh`, or let CI do it)
+dist/
+site/
+
+# screenshots from tools/jump.py
+tools/shots/*
+!tools/shots/.gitkeep
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
