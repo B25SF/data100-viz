@@ -1,5 +1,7 @@
-# Builds all three visualizations and deploys ./site to GitHub Pages.
-# One-time setup: repo Settings → Pages → Source: "GitHub Actions".
+# Builds all three visualizations on every push (a CI check that everything still builds),
+# and deploys ./site to GitHub Pages once Pages is turned on:
+#   1. repo Settings → Pages → Source: "GitHub Actions"
+#   2. repo Settings → Secrets and variables → Actions → Variables: PAGES_ENABLED = true
 name: Deploy to GitHub Pages
 
 on:
@@ -27,12 +29,14 @@ jobs:
           cache: npm
           cache-dependency-path: '*/package-lock.json'
       - run: bash build-all.sh --ci
-      - uses: actions/upload-pages-artifact@v3
+      - if: vars.PAGES_ENABLED == 'true'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
   deploy:
     needs: build
+    if: vars.PAGES_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

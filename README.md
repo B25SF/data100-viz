@@ -133,7 +133,9 @@ The output is plain static files, so it can be hosted anywhere. Relative paths a
 the site works under a subpath like `/<repo>/`.
 
 **GitHub Pages (set up already).** `.github/workflows/pages.yml` builds all three apps on every push to
-`main` and deploys `site/`. To turn it on: repo **Settings → Pages → Source: GitHub Actions**.
+`main`. That alone works as a CI check. It deploys `site/` only after Pages is turned on:
+repo **Settings → Pages → Source: GitHub Actions**, then add the Actions variable
+**`PAGES_ENABLED` = `true`** (Settings → Secrets and variables → Actions → Variables).
 
 > ⚠️ Pages on a **private** repo needs GitHub Pro / Team / Enterprise. Even then, the published site is
 > **public** to anyone with the URL. Only Enterprise Cloud can restrict access. Without a paid plan, you can:
