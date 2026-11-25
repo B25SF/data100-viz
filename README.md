@@ -13,6 +13,24 @@ and no backend: each one is a static site.
 | 02 | [`02-logistic-regression`](02-logistic-regression) | Logistic regression & classification | Predictions, cross-entropy, decision boundary, confusion matrix, ROC + sigmoid / boundary / threshold playgrounds |
 | 03 | [`03-random-variables`](03-random-variables) | Random variables *(draft, 7 steps)* | Outcomes → numbers, distributions, histograms |
 
+## Navigating
+
+- **Directory** (`site/index.html`): every topic with all of its tabs. Click a tab to go straight there.
+  Press **`/`** to search topics and tabs (Enter opens the first match). Each card has a **Continue** link
+  back to wherever you last were in that topic.
+- **Inside a topic**:
+
+  | Key / control | Does |
+  |---|---|
+  | **→** / **Space** / *Next* | next step (animated) |
+  | **←** / *Back* | previous step |
+  | **C** / *☰ Contents* | panel listing every tab → chapter → step with its caption. Click to jump, **Esc** closes |
+  | *← All topics* | back to the directory (only shown in the combined site) |
+  | browser **Back** | previous tab |
+
+- **Links point at steps**: the address bar always shows `#<tab>/<step>` (1-based, e.g.
+  `02-logistic-regression/index.html#roc/3`). You can bookmark it, refresh, or paste it into slides.
+
 ---
 
 ## Quick start
@@ -20,7 +38,7 @@ and no backend: each one is a static site.
 Requires **Node ≥ 18**, **bash** (Git Bash works on Windows), and **Python 3** (only used to serve the files).
 
 ```bash
-# build everything into ./site (landing page + all three apps)
+# build everything into ./site (directory page + all three apps)
 bash build-all.sh
 python -m http.server 8765 -d site
 # → http://localhost:8765/
@@ -48,20 +66,23 @@ data100-viz/
 │   ├── src/index.html        page shell + all CSS
 │   ├── src/main.js           everything else (one file)
 │   ├── attic/                old drafts, not bundled (see attic/README.md)
+│   ├── viz.json              title, blurb and tab list for the directory page
 │   ├── build.sh              esbuild → dist/, copies KaTeX css + woff2 fonts
 │   └── package.json
 ├── 02-logistic-regression/   same shape
 ├── 03-random-variables/      same shape
+├── shared/
+│   └── nav.js                deep links, contents panel, "All topics", resume (bundled into every app)
 ├── tools/
-│   ├── landing.html          index page for the combined site
+│   ├── make-landing.mjs      generates the directory page from every NN-*/viz.json
 │   ├── jump.py               screenshot any step headlessly
 │   └── flycheck.py           audit that numbers fly to matching targets
 ├── build-all.sh              builds all apps → site/
 └── .github/workflows/pages.yml   CI build + GitHub Pages deploy
 ```
 
-The three apps are fully independent, each with its own `node_modules` and lockfile. `dist/` and `site/`
-are build output and are git-ignored.
+The apps are independent, each with its own `node_modules` and lockfile. The only shared code is
+`shared/nav.js`, which esbuild bundles into each app. `dist/` and `site/` are build output and are git-ignored.
 
 ## How `src/main.js` is organized
 
@@ -79,7 +100,10 @@ are build output and are git-ignored.
 4. **`SECTIONS`**: the tabs, `{id, name, group, steps}`. `group` creates the small headers in the tab bar
    (e.g. *Step by step* / *Playgrounds*).
 5. **Navigation**: *Next* animates. *Back* and dot-jumps replay from the nearest `fresh` step in `FAST`
-   mode (no animation). The URL hash selects the tab (`#predict`, `#roc`, …).
+   mode (no animation). Everything else (URL `#tab/step`, history, contents panel, home link) lives in
+   `shared/nav.js`. The app only calls `nav.sync(sec, cur)` at the end of `renderChrome()` and `nav.start()` on load.
+   The contents panel builds itself from `SECTIONS`, using each step's `cap` (first sentence) and `chapter`, so new
+   steps appear automatically.
 
 ### Adding a step
 
@@ -94,8 +118,14 @@ are build output and are git-ignored.
 },
 ```
 
-To add a new topic, copy `03-random-variables` (the smallest), rename it, change the title in
-`src/index.html` and the name in `package.json`, and add a card in `tools/landing.html`.
+### Adding a topic
+
+1. Copy `03-random-variables` (the smallest) to e.g. `04-bias-variance`. The `NN-` prefix sets the order on the directory page.
+2. Change the title in `src/index.html` and the `name` in `package.json`.
+3. Edit `viz.json`: `title`, `blurb`, optional `course` / `draft`, and the `tabs` (`id` / `name` / `group`,
+   in the same order as `SECTIONS`).
+4. `bash build-all.sh`. The build **fails** if a tab id in `viz.json` doesn't exist in `src/main.js`, so the
+   directory can't silently point at a tab that was renamed.
 
 ### manim-web quirks (already worked around)
 

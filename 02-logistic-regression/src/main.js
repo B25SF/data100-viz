@@ -3,6 +3,7 @@ import {
   Create, FadeIn, FadeOut, Indicate, Write, GrowFromEdge, ReplacementTransform,
 } from 'manim-web';
 import renderMathInElement from 'katex/contrib/auto-render';
+import { installNav } from '../../shared/nav.js';
 
 // ════════════════════════════ palette ════════════════════════════
 const C = {
@@ -1175,6 +1176,7 @@ function renderChrome() {
   }
   document.querySelectorAll('#dots button').forEach((b) => { b.onclick = () => goTo(sec, +b.dataset.k, true); });
   $('count').textContent = steps.length > 1 ? `${cur + 1} / ${steps.length}` : '';
+  nav.sync(sec, cur);
   const cb = $('capbox'); cb.classList.remove('in'); void cb.offsetWidth; cb.classList.add('in');
 }
 const STEP = (si, i) => SECTIONS[si].steps[i];
@@ -1207,7 +1209,6 @@ async function goTo(si, i, instant) {
 }
 async function openSection(si) {
   if (busy) return;
-  try { history.replaceState(null, '', '#' + SECTIONS[si].id); } catch (e) { /* ignore */ }
   busy = true;
   await freeze();
   sec = si; cur = 0; renderChrome();
@@ -1236,5 +1237,9 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') { e.preventDefault(); $('prev').click(); }
 });
 window.__goTo = goTo; window.__open = openSection; window.__cur = () => [sec, cur]; window.__busy = () => busy;
-const start = Math.max(0, SECTIONS.findIndex((s) => '#' + s.id === location.hash));
-openSection(start);
+const nav = installNav({
+  SECTIONS, goTo, openSection,
+  where: () => [sec, cur], isBusy: () => busy,
+  renderMath: (el) => renderMathInElement(el, KOPTS),
+});
+nav.start();

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build every visualization and assemble one static site in ./site:
-#   site/index.html                  landing page (from tools/landing.html)
+#   site/index.html                  directory page (generated from each NN-*/viz.json)
 #   site/01-pca-clustering/          ...each project's dist/
 #   site/02-logistic-regression/
 #   site/03-random-variables/
@@ -24,7 +24,7 @@ for d in 0*/; do
   )
   cp -r "$d/dist" "site/$d"
 done
-cp tools/landing.html site/index.html
+node tools/make-landing.mjs site/index.html
 touch site/.nojekyll
 echo "── done: site/ ($(du -sh site | cut -f1))"
 echo "   preview:  python -m http.server 8765 -d site   →  http://localhost:8765/"

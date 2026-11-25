@@ -1,0 +1,14 @@
+{
+  "title": "Logistic Regression & Classification",
+  "blurb": "From x to a probability, cross-entropy loss, the decision boundary, confusion matrices and the ROC curve.",
+  "tabs": [
+    { "id": "predict", "name": "Predictions", "group": "Step by step" },
+    { "id": "loss", "name": "Cross-entropy", "group": "Step by step" },
+    { "id": "boundary", "name": "Decision boundary", "group": "Step by step" },
+    { "id": "confusion", "name": "Confusion matrix", "group": "Step by step" },
+    { "id": "roc", "name": "ROC", "group": "Step by step" },
+    { "id": "pg-sigmoid", "name": "Sigmoid", "group": "Playgrounds" },
+    { "id": "pg-boundary", "name": "Boundary", "group": "Playgrounds" },
+    { "id": "pg-threshold", "name": "Threshold", "group": "Playgrounds" }
+  ]
+}
