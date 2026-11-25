@@ -147,6 +147,22 @@ repo **Settings → Pages → Source: GitHub Actions**, then add the Actions var
 Each app's `dist/` is about 15 MB, mostly an 11 MB MathJax chunk that manim-web loads lazily, so the
 combined site is about 45 MB. That's well within GitHub Pages limits.
 
+## Acknowledgements
+
+The visual style and the step-by-step approach come from **Grant Sanderson ([3Blue1Brown](https://www.3blue1brown.com))**
+and his animation library [Manim](https://github.com/3b1b/manim). The color palette in `C` is Manim's
+default palette. Thanks also to the [Manim Community](https://www.manim.community), whose ManimCE API is
+the one manim-web follows.
+
+These pages wouldn't exist without the following open-source projects, all MIT-licensed:
+
+- [manim-web](https://github.com/maloyan/manim-web) by Narek Maloyan, a TypeScript port of Manim that runs in the browser. It does all the drawing and animation here.
+- [KaTeX](https://katex.org), for the math rendering.
+- [esbuild](https://esbuild.github.io), for bundling.
+
+`build.sh` writes their license notices to `dist/THIRD_PARTY_LICENSES.txt`, so the notices ship with every build.
+This project is not affiliated with or endorsed by 3Blue1Brown or the Manim Community.
+
 ## Published versions
 
 These are also published as Claude artifacts:
