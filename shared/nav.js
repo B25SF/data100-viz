@@ -28,7 +28,8 @@ function firstSentence(cap) {
   let inMath = false;
   for (let i = 0; i < cap.length; i++) {
     if (cap[i] === '$') inMath = !inMath;
-    else if (!inMath && '.?!:'.includes(cap[i]) && (i === cap.length - 1 || cap[i + 1] === ' ')) return cap.slice(0, i + 1);
+    else if (!inMath && '.?!:'.includes(cap[i]) && (i === cap.length - 1 || cap[i + 1] === ' '))
+      return cap.slice(0, i + 1);
   }
   return cap;
 }
@@ -46,10 +47,10 @@ export function installNav({ SECTIONS, goTo, openSection, where, renderMath }) {
   }
   function sync(si, k) {
     const hash = '#' + SECTIONS[si].id + (k > 0 ? '/' + (k + 1) : '');
-    history.replaceState(null, '', hash);  // replaceState doesn't fire 'hashchange'
+    history.replaceState(null, '', hash); // replaceState doesn't fire 'hashchange'
     highlight();
   }
-  window.addEventListener('hashchange', () => goTo(...readHash(), true));  // hash edited by hand
+  window.addEventListener('hashchange', () => goTo(...readHash(), true)); // hash edited by hand
 
   // ── "← All topics" ──
   document.querySelector('header')?.insertAdjacentHTML('afterbegin', '<a id="nav-home" href="../">← All topics</a>');
@@ -75,13 +76,15 @@ export function installNav({ SECTIONS, goTo, openSection, where, renderMath }) {
   toc.onclick = (e) => {
     const item = e.target.closest('[data-s]');
     if (item) goTo(+item.dataset.s, +item.dataset.k, true);
-    if (item || e.target === toc) toc.hidden = true;  // click an item, or the dark backdrop, to close
+    if (item || e.target === toc) toc.hidden = true; // click an item, or the dark backdrop, to close
   };
   function highlight() {
     const [si, k] = where();
     toc.querySelectorAll('.cur').forEach((el) => el.classList.remove('cur'));
     const steps = SECTIONS[si].steps.length;
-    toc.querySelector(steps > 1 ? `.step[data-s="${si}"][data-k="${k}"]` : `.tab[data-s="${si}"]`)?.classList.add('cur');
+    toc
+      .querySelector(steps > 1 ? `.step[data-s="${si}"][data-k="${k}"]` : `.tab[data-s="${si}"]`)
+      ?.classList.add('cur');
   }
   function toggle() {
     toc.hidden = !toc.hidden;
@@ -102,7 +105,7 @@ export function installNav({ SECTIONS, goTo, openSection, where, renderMath }) {
 
   async function start() {
     const [si, k] = readHash();
-    await openSection(si);              // animate step 1 of the tab…
+    await openSection(si); // animate step 1 of the tab…
     if (k > 0) await goTo(si, k, true); // …then jump if the link pointed further in
   }
 

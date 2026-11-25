@@ -66,7 +66,8 @@ All three topics follow the same order (01 is older and longer):
      number visibly comes from somewhere.
 3. **Steps**: objects `{cap, sub, run, fresh}`. `cap` is the caption (`$…$` for math), `run` is the async
    animation, and `fresh: true` marks a step the scene can be rebuilt from when jumping.
-4. **`SECTIONS`**: the tabs, `{id, name, group, steps}`.
+4. **`SECTIONS`**: the tabs, `{id, name, group, steps}`, in the order shown. A step can also carry `chapter`;
+   01 uses this, through `withChapters`, to split the PCA walkthrough into chapters.
 5. **Navigation**: `goTo`, `openSection`, `renderChrome`.
 
 Example step:
@@ -81,6 +82,8 @@ Example step:
 },
 ```
 
+Formatting: `npx prettier@3 --write .` (settings in `.prettierrc.json`: 120 columns, single quotes).
+
 manim-web quirks: write `\\` for TeX backslashes in JS strings, use `\lt` / `\gt` instead of `<` / `>`, and
 note that a standalone `p` gets rewritten to `\mathit{p}` (the italic p glyph renders badly).
 
@@ -93,8 +96,8 @@ note that a standalone `p` gets rewritten to `\mathit{p}` (the italic p glyph re
 
 ## Testing tools
 
-Each page exposes `window.__goTo(tab, step, instant)`, `__cur()`, `__busy()` and `__flyLog`, which the
-Python tools use:
+Each page exposes `window.__goTo(tab, step, instant)`, `__cur()`, `__busy()`, `__scene` (the manim-web scene)
+and `__flyLog`, which the Python tools use:
 
 ```bash
 pip install playwright && playwright install chromium

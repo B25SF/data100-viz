@@ -6,19 +6,25 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 const out = process.argv[2] || 'site/index.html';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-const apps = readdirSync('.').filter((d) => /^\d\d-/.test(d)).sort().map((dir) => {
-  const app = JSON.parse(readFileSync(`${dir}/viz.json`, 'utf8'));
-  const src = readFileSync(`${dir}/src/main.js`, 'utf8');
-  for (const tab of app.tabs) {
-    if (!src.includes(`id: '${tab.id}'`)) throw new Error(`${dir}/viz.json: tab id '${tab.id}' not found in src/main.js`);
-  }
-  return { dir, ...app };
-});
+const apps = readdirSync('.')
+  .filter((d) => /^\d\d-/.test(d))
+  .sort()
+  .map((dir) => {
+    const app = JSON.parse(readFileSync(`${dir}/viz.json`, 'utf8'));
+    const src = readFileSync(`${dir}/src/main.js`, 'utf8');
+    for (const tab of app.tabs) {
+      if (!src.includes(`id: '${tab.id}'`))
+        throw new Error(`${dir}/viz.json: tab id '${tab.id}' not found in src/main.js`);
+    }
+    return { dir, ...app };
+  });
 
 function card({ dir, title, blurb, draft, tabs }) {
   const groups = [...new Set(tabs.map((t) => t.group))];
   const rows = groups.map((g) => {
-    const links = tabs.filter((t) => t.group === g).map((t) => `<a href="${dir}/index.html#${t.id}">${esc(t.name)}</a>`);
+    const links = tabs
+      .filter((t) => t.group === g)
+      .map((t) => `<a href="${dir}/index.html#${t.id}">${esc(t.name)}</a>`);
     return `<div class="row"><span class="grp">${esc(g)}</span>${links.join('')}</div>`;
   });
   return `
@@ -29,7 +35,9 @@ function card({ dir, title, blurb, draft, tabs }) {
   </section>`;
 }
 
-writeFileSync(out, `<!DOCTYPE html>
+writeFileSync(
+  out,
+  `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -65,5 +73,6 @@ ${apps.map(card).join('\n')}
 </main>
 </body>
 </html>
-`);
+`,
+);
 console.log(`directory: ${apps.length} topics → ${out}`);
