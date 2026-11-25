@@ -1,42 +1,41 @@
-"""Audit that every flight lands on the same text it took off from.
+"""Check that every number flies onto the same text it took off from.
 
-Walks every step of every tab, collects window.__flyLog ([src, dst, 'section:step'] triples)
-and prints the pairs whose source and destination TeX differ.
+Visits every step of every tab with window.__flyLog switched on, then prints each flight
+whose source TeX differs from its destination TeX.
 
-    python tools/flycheck.py            # mismatches only
-    python tools/flycheck.py --all      # dump the full log as JSON
+    python tools/flycheck.py
 
-Needs a server for the project on :8765 (or set VIZ_URL).
+Needs the app served on :8765 (npm run serve), and: pip install playwright && playwright install chromium
 """
-import asyncio, json, sys
+import asyncio
 from playwright.async_api import async_playwright
-from _common import URL, launch
+
+URL = 'http://localhost:8765/index.html'
+WEBGL = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']  # WebGL without a GPU
 
 
 async def main():
     async with async_playwright() as p:
-        b = await launch(p)
-        pg = await b.new_page(viewport={'width': 1280, 'height': 1000})
-        await pg.goto(URL)
-        await pg.wait_for_function('window.__goTo && !window.__busy()', timeout=60000)
-        await pg.evaluate('window.__flyLog=[]')
-        n_tabs = await pg.evaluate('document.querySelectorAll("#tabs button").length')
-        for si in range(n_tabs):
-            k = 0
+        browser = await p.chromium.launch(args=WEBGL)
+        page = await browser.new_page(viewport={'width': 1280, 'height': 1000})
+        await page.goto(URL)
+        await page.wait_for_function('window.__goTo && !window.__busy()', timeout=60000)
+        await page.evaluate('window.__flyLog = []')
+        n_tabs = await page.evaluate('document.querySelectorAll("#tabs button").length')
+        for tab in range(n_tabs):
+            step = 0
             while True:
-                at = await pg.evaluate(f'(async()=>{{ await window.__goTo({si},{k},true); return window.__cur(); }})()')
-                await pg.wait_for_function('!window.__busy()', timeout=120000)
-                if at[0] != si or at[1] != k:
-                    break  # ran past the last step of this tab
-                k += 1
-        log = await pg.evaluate('window.__flyLog')
-        await b.close()
-    norm = lambda s: str(s).replace(' ', '')
-    if '--all' in sys.argv:
-        print(json.dumps(log, indent=1))
-    bad = [e for e in log if norm(e[0]) != norm(e[1])]
-    print(f'{len(log)} flights, {len(bad)} mismatched')
+                await page.evaluate(f'window.__goTo({tab}, {step}, true)')
+                await page.wait_for_function('!window.__busy()', timeout=120000)
+                if await page.evaluate('window.__cur()') != [tab, step]:
+                    break  # past the last step of this tab
+                step += 1
+        log = await page.evaluate('window.__flyLog')
+        await browser.close()
+
+    bad = [(src, dst, where) for src, dst, where in log if src.replace(' ', '') != dst.replace(' ', '')]
+    print(f'{len(log)} flights, {len(bad)} where source and destination differ:')
     for src, dst, where in bad:
-        print(f'  {where}: {src!r} -> {dst!r}')
+        print(f'  {where}:  {src}  →  {dst}')
 
 asyncio.run(main())

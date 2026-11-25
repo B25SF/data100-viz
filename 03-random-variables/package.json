@@ -4,7 +4,7 @@
   "private": true,
   "description": "Random variables, step by step (draft)",
   "scripts": {
-    "build": "bash build.sh",
+    "build": "bash ../tools/build-app.sh",
     "serve": "python -m http.server 8765 -d dist"
   },
   "dependencies": {

@@ -1,6 +1,5 @@
 import {
-  Scene, Dot, MathTex, Line, DashedLine, Circle, Polygon, Rectangle, FunctionGraph,
-  Create, FadeIn, FadeOut, Indicate, Write, GrowFromEdge, ReplacementTransform,
+  Scene, Dot, MathTex, Line, Rectangle, Create, FadeIn, FadeOut, Indicate, Write, GrowFromEdge,
 } from 'manim-web';
 import renderMathInElement from 'katex/contrib/auto-render';
 import { installNav } from '../../shared/nav.js';
@@ -11,16 +10,6 @@ const C = {
   blue: '#58C4DD', red: '#FC6255', yellow: '#FFFF00', green: '#83C167',
   gold: '#F0AC5F', purple: '#9A72AC', teal: '#5CD0B3', pink: '#D147BD',
 };
-const LAB = [C.red, C.blue]; // colour of class 0 / class 1
-
-// ════════════════════════════ math ════════════════════════════
-const sig = (z) => 1 / (1 + Math.exp(-z));
-const nz = (x) => (Object.is(x, -0) || Math.abs(x) < 1e-12 ? 0 : x);
-const fsm = (v) => (v < 0.00005 ? '\\approx 0' : v > 0.99995 ? '\\approx 1' : v < 0.001 || v > 0.999 ? fx(v, 4) : fx(v, 3));
-const fx = (x, k = 2) => { const v = nz(Number(x.toFixed(k))); return (v < 0 ? '-' : '') + Math.abs(v).toFixed(k); };
-const f2 = (x) => fx(x, 2), f3 = (x) => fx(x, 3), f1 = (x) => fx(x, 1);
-const par = (s) => (String(s).startsWith('-') ? `(${s})` : String(s));
-const ce = (y, p) => -(y * Math.log(p) + (1 - y) * Math.log(1 - p));
 
 // ════════════════════════════ scene ════════════════════════════
 const host = document.getElementById('stage');
@@ -44,30 +33,20 @@ async function play(...a) {
   }
   await scene.play(...a);
 }
-async function pause(s) { if (!FAST) await scene.wait(s * SPEED); }
 // In FAST mode no Animation object is built (constructing one can already alter the mobject).
 const fadeIn = (m, s = 0.5) => (FAST ? { __add: m } : new FadeIn(m, { duration: T(s) }));
 const fadeOut = (m, s = 0.4) => (FAST ? { __remove: m } : new FadeOut(m, { duration: T(s) }));
 const create = (m, s = 0.6) => (FAST ? { __add: m } : new Create(m, { duration: T(s) }));
 const write = (m, s = 0.6) => (FAST ? { __add: m } : new Write(m, { duration: T(s) }));
-const moveTo = (m, p, s = 0.8) => (FAST ? (m.moveTo(p), null) : m.animate.moveTo(p).withDuration(T(s)));
-const recolor = (m, c, s = 0.4) => (FAST ? (m.setColor(c), null) : m.animate.setColor(c).withDuration(T(s)));
 const grow = (m, edge = [-1, 0, 0], s = 0.6) => (FAST ? { __add: m } : new GrowFromEdge(m, { edge, duration: T(s) }));
 const indicate = (m, c = C.yellow) => (FAST ? null : new Indicate(m, { duration: T(0.6), color: c }));
-const morph = (a, b, s = 0.5) => (FAST ? [{ __remove: a }, { __add: b }] : new ReplacementTransform(a, b, { duration: T(s) }));
 
 // manim-web's italic p glyph is broken: draw it with \mathit{p}. Raw < and > also break TeX.
 const safeTex = (l) => l.replace(/</g, '\\lt ').replace(/>/g, '\\gt ').replace(/(?<![\\a-zA-Z{])p(?![a-zA-Z])/g, '\\mathit{p}');
 const tex = (latex, p, { size = 30, color = C.white } = {}) => { const t = new MathTex({ latex: safeTex(latex), fontSize: size, color }); t.moveTo(p); return t; };
 const line = (a, b, color = C.grey, w = 2) => new Line({ start: a, end: b, color, strokeWidth: w });
-const dline = (a, b, color = C.grey, w = 2, dash = 0.12) => new DashedLine({ start: a, end: b, color, strokeWidth: w, dashLength: dash });
 const dot = (p, color = C.white, r = 0.1) => new Dot({ point: p, radius: r, color });
-const ring = (p, color, r = 0.13) => new Circle({ center: p, radius: r, color, fillOpacity: 0, strokeWidth: 3 });
 const rect = (cx, cy, w, h, color, op = 0.85, sw = 0) => { const r = new Rectangle({ width: Math.max(0.005, w), height: Math.max(0.005, h), color, fillOpacity: op, strokeWidth: sw }); r.moveTo([cx, cy, 0]); return r; };
-const poly = (vs, color, op = 0.12) => new Polygon({ vertices: vs.map((v) => [v[0], v[1], 0]), color, fillOpacity: op, strokeWidth: 0 });
-function graph(fn, a, b, P, color = C.blue, w = 3, n = 160) {
-  return new FunctionGraph({ func: fn, xRange: [a, b], color, strokeWidth: w, numSamples: n, axes: { coordsToPoint: (x, y) => P(x, y), getXRange: () => [a, b, (b - a) / n] } });
-}
 
 // Lay out a row of separately-animatable TeX pieces, left-aligned at x.
 // pieces: string | {t, c, k}. Keyed pieces are slots that values fly into.
@@ -100,7 +79,6 @@ async function row(pieces, x, y, { size = 24, color = C.white, gap = 0.07, maxW 
   ms.rest = () => ms.filter((m) => !m._key);
   return ms;
 }
-async function texL(latex, x, y, o = {}) { return (await row([latex], x, y, o))[0]; }
 
 // A copy of `src` flies to `dst`'s spot, then `dst` appears.
 function flyAnims(pairs, s = 0.8) {
@@ -135,18 +113,11 @@ function resetState() {
   hud(null);
 }
 const keep = (...ms) => { S.work.push(...ms.flat(Infinity).filter(Boolean)); return ms.length === 1 ? ms[0] : ms; };
-async function clearWork(s = 0.35) {
-  if (S.work.length) await play(S.work.map((m) => fadeOut(m, s)));
-  S.work.forEach((m) => scene.remove(m));
-  S.work = [];
-}
 async function cleanSlate() {
   if (!FAST) { await freeze(); }
   resetState();
   if (!FAST) thaw(400);
 }
-// dynamic objects of a playground: removed and redrawn on every change
-function dynSet(objs) { (S.dyn || []).forEach((m) => scene.remove(m)); S.dyn = objs.flat(Infinity).filter(Boolean); scene.add(...S.dyn); scene.render(); }
 
 // ════════════════════════════ HUD (HTML readouts in world coordinates) ════════════════════════════
 const hudEl = document.getElementById('hud');
@@ -160,141 +131,14 @@ function hud(items) {
   }).join('');
   try { renderMathInElement(hudEl, KOPTS); } catch (e) { /* ignore */ }
 }
-const hc = (c, s) => `<span style="color:${c}">${s}</span>`;
 
 // ════════════════════════════ plots ════════════════════════════
 // short title above a plot, so it is always clear what is being plotted
 const ptitle = (t, x, y) => tex(t, [x, y, 0], { size: 21, color: '#cfcfcf' });
-// sigmoid plot: z in [-6, 6], p in [0, 1]
-let SG = { ox: -3.75, oy: -3.0, sx: 0.47, sy: 5.0 };
-const SP = (z, p) => [SG.ox + z * SG.sx, SG.oy + p * SG.sy, 0];
-function sigmoidAxes() {
-  const o = [line(SP(-6.2, 0), SP(6.2, 0), C.grey, 2), line(SP(0, 0), SP(0, 1.1), C.grey, 1.5), dline(SP(-6.2, 1), SP(6.2, 1), C.dim, 1.5)];
-  for (const z of [-6, -4, -2, 2, 4, 6]) o.push(tex(String(z), [SP(z, 0)[0], SP(z, 0)[1] - 0.28, 0], { size: 16, color: C.grey }));
-  o.push(tex('0', [SP(0, 0)[0], SP(0, 0)[1] - 0.28, 0], { size: 16, color: C.grey }));
-  o.push(tex('1', [SP(0, 1)[0] - 0.22, SP(0, 1)[1] + 0.15, 0], { size: 16, color: C.grey }));
-  o.push(tex('z', [SP(6.2, 0)[0] + 0.3, SP(6.2, 0)[1], 0], { size: 26 }), tex('p', [SP(0, 1.1)[0], SP(0, 1.1)[1] + 0.25, 0], { size: 26 }));
-  return o;
-}
-const sigCurve = (col = C.blue) => graph(sig, -6.2, 6.2, (z, p) => SP(z, p), col, 3.5);
-
-// cross-entropy plot: p in [0, 1], loss in [0, 4.6]
-let LG = { ox: -6.3, oy: -3.0, sx: 5.3, sy: 1.2 };
-const LP = (p, l) => [LG.ox + p * LG.sx, LG.oy + Math.min(l, 4.6) * LG.sy, 0];
-function lossAxes() {
-  const o = [line(LP(0, 0), LP(1.04, 0), C.grey, 2), line(LP(0, 0), LP(0, 4.7), C.grey, 2)];
-  for (const p of [0, 0.5, 1]) o.push(tex(String(p), [LP(p, 0)[0], LP(p, 0)[1] - 0.28, 0], { size: 16, color: C.grey }));
-  for (const l of [1, 2, 3, 4]) o.push(tex(String(l), [LP(0, l)[0] - 0.22, LP(0, l)[1], 0], { size: 16, color: C.grey }), line([LP(0, l)[0] - 0.06, LP(0, l)[1], 0], [LP(0, l)[0] + 0.06, LP(0, l)[1], 0], C.grey, 2));
-  o.push(tex('p', [LP(1.04, 0)[0] + 0.25, LP(1, 0)[1], 0], { size: 26 }), tex('\\text{loss}', [LP(0, 4.7)[0] + 0.1, LP(0, 4.7)[1] + 0.25, 0], { size: 22 }));
-  return o;
-}
-const lossCurve = (y, col, w = 3.5) => (y ? graph((p) => -Math.log(p), 0.0101, 1, (p, l) => LP(p, l), col, w) : graph((p) => -Math.log(1 - p), 0, 0.9899, (p, l) => LP(p, l), col, w));
-
-// feature plane: x0 horizontal, x1 vertical
-let DG = { ox: -3.9, oy: -0.1, s: 0.9, x: [-2.6, 3.6], y: [-3.1, 3.1] };
-const DP = (a, b) => [DG.ox + a * DG.s, DG.oy + b * DG.s, 0];
-function plane() {
-  const o = [];
-  for (let a = Math.ceil(DG.x[0]); a <= DG.x[1]; a++) if (a) o.push(line(DP(a, DG.y[0]), DP(a, DG.y[1]), C.grid, 0.6));
-  for (let b = Math.ceil(DG.y[0]); b <= DG.y[1]; b++) if (b) o.push(line(DP(DG.x[0], b), DP(DG.x[1], b), C.grid, 0.6));
-  o.forEach((m) => m.setOpacity && m.setOpacity(0.35));
-  o.push(line(DP(DG.x[0], 0), DP(DG.x[1], 0), C.grey, 2), line(DP(0, DG.y[0]), DP(0, DG.y[1]), C.grey, 2));
-  for (const a of [-2, -1, 1, 2, 3]) o.push(tex(String(a), [DP(a, 0)[0], DP(a, 0)[1] - 0.25, 0], { size: 15, color: C.grey }));
-  for (const b of [-3, -2, -1, 1, 2, 3]) o.push(tex(String(b), [DP(0, b)[0] - 0.22, DP(0, b)[1], 0], { size: 15, color: C.grey }));
-  o.push(tex('x_0', [DP(DG.x[1], 0)[0] + 0.3, DP(0, 0)[1], 0], { size: 24 }), tex('x_1', [DP(0, 0)[0], DP(0, DG.y[1])[1] + 0.25, 0], { size: 24 }));
-  return o;
-}
-// clip the line a*x0 + b*x1 = k to the plane's box; returns two plane points or null
-function clipLine(a, b, k = 0) {
-  const [x0, x1] = DG.x, [y0, y1] = DG.y, pts = [];
-  if (Math.abs(b) > 1e-9) for (const x of [x0, x1]) { const y = (k - a * x) / b; if (y >= y0 - 1e-9 && y <= y1 + 1e-9) pts.push([x, y]); }
-  if (Math.abs(a) > 1e-9) for (const y of [y0, y1]) { const x = (k - b * y) / a; if (x >= x0 - 1e-9 && x <= x1 + 1e-9) pts.push([x, y]); }
-  const u = []; for (const p of pts) if (!u.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-6)) u.push(p);
-  return u.length >= 2 ? [u[0], u[1]] : null;
-}
-// the half of the box where a*x0 + b*x1 >= 0 (as a polygon in world coords)
-function halfPlane(a, b, sign = 1) {
-  const [x0, x1] = DG.x, [y0, y1] = DG.y;
-  const box = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-  const f = (p) => sign * (a * p[0] + b * p[1]);
-  const out = [];
-  for (let i = 0; i < 4; i++) {
-    const p = box[i], q = box[(i + 1) % 4], fp = f(p), fq = f(q);
-    if (fp >= 0) out.push(p);
-    if ((fp >= 0) !== (fq >= 0)) { const t = fp / (fp - fq); out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]); }
-  }
-  return out.length >= 3 ? out.map((p) => DP(p[0], p[1])) : null;
-}
-function boundaryObjs(th, col = C.yellow) {
-  const seg = clipLine(th[0], th[1]);
-  const o = [];
-  const hp1 = halfPlane(th[0], th[1], 1), hp0 = halfPlane(th[0], th[1], -1);
-  if (hp1) o.push(poly(hp1, C.blue, 0.1));
-  if (hp0) o.push(poly(hp0, C.red, 0.1));
-  if (seg) o.push(line(DP(...seg[0]), DP(...seg[1]), col, 3.5));
-  return o;
-}
-
-// ROC axes: FPR, TPR in [0, 1]
-let RG = { ox: 1.7, oy: -3.15, s: 4.75 };
-const RP = (f, t) => [RG.ox + f * RG.s, RG.oy + t * RG.s, 0];
-function rocAxes() {
-  const o = [line(RP(0, 0), RP(1.03, 0), C.grey, 2), line(RP(0, 0), RP(0, 1.03), C.grey, 2)];
-  for (const v of [0.25, 0.5, 0.75, 1]) o.push(line(RP(v, 0), RP(v, 1), C.dim, 1), line(RP(0, v), RP(1, v), C.dim, 1));
-  for (const v of [0, 0.5, 1]) o.push(tex(String(v), [RP(v, 0)[0], RP(v, 0)[1] - 0.26, 0], { size: 15, color: C.grey }));
-  for (const v of [0.5, 1]) o.push(tex(String(v), [RP(0, v)[0] - 0.24, RP(0, v)[1], 0], { size: 15, color: C.grey }));
-  o.push(tex('\\text{FPR}', [RP(0.5, 0)[0], RP(0, 0)[1] - 0.55, 0], { size: 22 }), tex('\\text{TPR}', [RP(0, 0.5)[0] - 0.85, RP(0, 0.5)[1], 0], { size: 22 }));
-  return o;
-}
-
-// threshold data: model probabilities and true labels
-const SC = [0.12, 0.24, 0.38, 0.53, 0.64, 0.77, 0.88, 0.95];
-const Y5 = [0, 1, 0, 0, 1, 0, 1, 1];
-let NLG = { x0: -6.2, w: 5.4, y: 2.75 };
-const NL = (p) => [NLG.x0 + p * NLG.w, NLG.y, 0];
-function counts(sc, ys, t) {
-  const c = { TP: 0, FP: 0, FN: 0, TN: 0 };
-  sc.forEach((p, i) => { const yh = p >= t ? 1 : 0; c[(yh === ys[i] ? 'T' : 'F') + (yh ? 'P' : 'N')]++; });
-  return c;
-}
-function numberLine() {
-  const o = [line(NL(0), NL(1), C.grey, 2)];
-  for (const v of [0, 0.5, 1]) o.push(line([NL(v)[0], NLG.y - 0.08, 0], [NL(v)[0], NLG.y + 0.08, 0], C.grey, 2), tex(String(v), [NL(v)[0], NLG.y - 0.32, 0], { size: 15, color: C.grey }));
-  o.push(tex('p', [NL(1)[0] + 0.3, NLG.y, 0], { size: 22, color: C.grey }));
-  return o;
-}
-// (FPR, TPR) after each threshold, from T above every score down to T = 0
-function rocPath(sc, ys) {
-  const P = ys.reduce((s, y) => s + y, 0), N = ys.length - P;
-  const order = sc.map((p, i) => i).sort((a, b) => sc[b] - sc[a]);
-  const pts = [[0, 0]]; let tp = 0, fp = 0;
-  for (const i of order) { if (ys[i]) tp++; else fp++; pts.push([N ? fp / N : 0, P ? tp / P : 0, i]); }
-  return pts;
-}
 
 // ════════════════════════════ shared layout constants ════════════════════════════
 const RX = 0.55; // left edge of the right-hand panel
-const SG0 = { ...SG }, LG0 = { ...LG }, DG0 = { ...DG }, NLG0 = { ...NLG };
-const resetGeom = () => { SG = { ...SG0 }; LG = { ...LG0 }; DG = { ...DG0, x: [...DG0.x], y: [...DG0.y] }; NLG = { ...NLG0 }; };
-// replace the pieces of a row whose text changed (same structure), morphing old into new
-async function updRow(old, pieces, x, y, opt, s = 0.45) {
-  const nw = await row(pieces, x, y, opt);
-  const anims = [], out = [];
-  nw.forEach((m, i) => {
-    const o = old[i];
-    if (o && o.getLatex && o.getLatex() === m.getLatex() && Math.abs(o.getCenter()[0] - m.getCenter()[0]) < 0.02) { out.push(o); return; }
-    if (o) anims.push(morph(o, m, s)); else anims.push(fadeIn(m, s));
-    out.push(m);
-  });
-  for (let i = nw.length; i < old.length; i++) anims.push(fadeOut(old[i], s));
-  S.work = S.work.filter((m) => !old.includes(m)); S.work.push(...out);
-  await play(anims);
-  out.byKey = (k) => nw.byKey(k) && out[nw.indexOf(nw.byKey(k))];
-  return out;
-}
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const slider = (id, label, min, max, step, val) => `<label>${label} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><span class="val" id="${id}-v"></span></label>`;
 const $ = (id) => document.getElementById(id);
 
 // ════════════════════════════ Random variables ════════════════════════════
@@ -481,7 +325,6 @@ const SECTIONS = [
 ];
 
 // ════════════════════════════ pointer ════════════════════════════
-const tip = document.getElementById('tip');
 function worldFromEvent(ev) {
   const r = canvas.getBoundingClientRect();
   return { x: ((ev.clientX - r.left) / r.width) * 14 - 7, y: 4 - ((ev.clientY - r.top) / r.height) * 8, r };
@@ -610,7 +453,7 @@ document.addEventListener('keydown', (e) => {
 window.__goTo = goTo; window.__open = openSection; window.__cur = () => [sec, cur]; window.__busy = () => busy;
 const nav = installNav({
   SECTIONS, goTo, openSection,
-  where: () => [sec, cur], isBusy: () => busy,
+  where: () => [sec, cur],
   renderMath: (el) => renderMathInElement(el, KOPTS),
 });
 nav.start();

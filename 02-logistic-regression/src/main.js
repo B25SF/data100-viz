@@ -135,11 +135,6 @@ function resetState() {
   hud(null);
 }
 const keep = (...ms) => { S.work.push(...ms.flat(Infinity).filter(Boolean)); return ms.length === 1 ? ms[0] : ms; };
-async function clearWork(s = 0.35) {
-  if (S.work.length) await play(S.work.map((m) => fadeOut(m, s)));
-  S.work.forEach((m) => scene.remove(m));
-  S.work = [];
-}
 async function cleanSlate() {
   if (!FAST) { await freeze(); }
   resetState();
@@ -467,13 +462,6 @@ async function pointObjsA(data) {
 async function showPoint(o, trow) {
   await play(fadeIn(o.d, 0.5), o.lab.rest().map((m) => fadeIn(m, 0.5)));
   await fly([[trow[1], o.lab.byKey('a')], [trow[2], o.lab.byKey('b')]], 0.7);
-}
-function pointObjs(data) {
-  return data.map(([a, b, y]) => {
-    const d = dot(DP(a, b), LAB[y], 0.12);
-    const lab = tex(`(${a}, ${b})`, [DP(a, b)[0] + 0.55, DP(a, b)[1] + (b < 0 ? -0.3 : 0.28), 0], { size: 18, color: LAB[y] });
-    return { d, lab };
-  });
 }
 async function dataTable(data, y0 = 3.6) {
   const TXc = [RX + 0.25, RX + 1.15, RX + 2.05, RX + 2.95];
@@ -1110,7 +1098,6 @@ const SECTIONS = [
 [ch1, ch2, ch3, ch4, ch5].forEach((st) => { st[0].fresh = true; });
 
 // ════════════════════════════ pointer ════════════════════════════
-const tip = document.getElementById('tip');
 function worldFromEvent(ev) {
   const r = canvas.getBoundingClientRect();
   return { x: ((ev.clientX - r.left) / r.width) * 14 - 7, y: 4 - ((ev.clientY - r.top) / r.height) * 8, r };
@@ -1239,7 +1226,7 @@ document.addEventListener('keydown', (e) => {
 window.__goTo = goTo; window.__open = openSection; window.__cur = () => [sec, cur]; window.__busy = () => busy;
 const nav = installNav({
   SECTIONS, goTo, openSection,
-  where: () => [sec, cur], isBusy: () => busy,
+  where: () => [sec, cur],
   renderMath: (el) => renderMathInElement(el, KOPTS),
 });
 nav.start();

@@ -3,6 +3,6 @@
   "blurb": "A random variable turns outcomes into numbers: coin tosses, picking groups of students, distributions and histograms.",
   "draft": true,
   "tabs": [
-    { "id": "rv", "name": "Random variables", "group": "Step by step" }
+    {"id": "rv", "name": "Random variables", "group": "Step by step"}
   ]
 }

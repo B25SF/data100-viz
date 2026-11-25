@@ -63,7 +63,6 @@ const write = (m, s = 0.6) => (FAST ? { __add: m } : new Write(m, { duration: T(
 // in FAST mode apply the change directly instead of animating it
 const moveTo = (m, p, s = 0.8) => (FAST ? (m.moveTo(p), null) : m.animate.moveTo(p).withDuration(T(s)));
 const recolor = (m, c, s = 0.4) => (FAST ? (m.setColor(c), null) : m.animate.setColor(c).withDuration(T(s)));
-const growRightOrFade = (m, s = 0.7) => (FAST ? { __add: m } : new GrowFromEdge(m, { edge: [-1, 0, 0], duration: T(s) }));
 const indicate = (m, c = C.yellow) => (FAST ? null : new Indicate(m, { duration: T(0.6), color: c }));
 
 // manim-web's TeX renderer chokes on raw < and >, so always use \lt / \gt
@@ -838,7 +837,6 @@ function live(html, box = { left: '59%', top: '3%', width: '39%' }) {
   liveEl.innerHTML = html;
   try { renderMathInElement(liveEl, KOPTS); } catch (e) { /* ignore */ }
 }
-const sqrtFmt = (d2v) => (Number.isInteger(Math.sqrt(d2v)) ? `${Math.sqrt(d2v)}` : Number.isInteger(Math.round(d2v * 1e6) / 1e6) ? `\\sqrt{${Math.round(d2v)}}` : fmt(Math.sqrt(d2v)));
 
 // ════════════════════════════ Hierarchical playground ════════════════════════════
 const HP_COLORS = [C.green, C.purple, C.gold, C.blue, C.red, C.teal];
@@ -1080,49 +1078,6 @@ async function pcaCenteredBase() {
   S.crossC = cross;
   hideAxes(false);
 }
-// projections of all points onto v: feet + dashed perpendiculars
-function projObjs(v) {
-  const objs = [];
-  P_CEN.forEach((p) => {
-    const z = zOf(p, v), foot = [z * v[0], z * v[1]];
-    objs.push(dline(PW(p), PW(foot), C.grey, 1.5));
-    objs.push(new Dot({ point: PW(foot), radius: 0.07, color: C.yellow }));
-  });
-  return objs;
-}
-// variance budget bars (captured vs remaining), drawn at the bottom-right
-function budgetBars(cap) {
-  const x0 = 1.6, y0 = -3.85, sc = 0.33, w = 0.55;
-  const rem = TOTAL - cap;
-  const b1 = new Rectangle({ width: w, height: Math.max(0.01, cap * sc), color: C.teal, fillOpacity: 0.85, strokeWidth: 0 });
-  b1.moveTo([x0, y0 + cap * sc / 2, 0]);
-  const b2 = new Rectangle({ width: w, height: Math.max(0.01, rem * sc), color: C.purple, fillOpacity: 0.85, strokeWidth: 0 });
-  b2.moveTo([x0 + 0.85, y0 + rem * sc / 2, 0]);
-  const tot = dline([x0 - 0.45, y0 + TOTAL * sc, 0], [x0 + 1.3, y0 + TOTAL * sc, 0], C.grey, 1.5);
-  return [b1, b2, tot];
-}
-function zColumn(v) {
-  return P_CEN.map((p, i) => tex(f2(zOf(p, v)), [PCOL.z, PT_Y(i), 0], { size: 26, color: C.yellow }));
-}
-
-// ---- interactive state for the "rotate v" step and the PCA playground
-function rotRedraw() {
-  const st = S.rot;
-  const v = unit(st.ang);
-  S.v = v;
-  if (st.objs) scene.remove(...st.objs);
-  const cap = capVar(v);
-  st.objs = [dirLine(v, C.teal, 3), ...projObjs(v), ...budgetBars(cap)];
-  scene.add(...st.objs);
-  pfront();
-  scene.render();
-  const deg = ((st.ang * 180) / Math.PI);
-  live(`<div class="lv-big">$\\mathbf{v} = (${f2(v[0])},\\ ${f2(v[1])})$ <span class="lv-dim">(${deg.toFixed(1)}°)</span></div>
-    <div>variance captured $= \\tfrac{1}{6}\\sum z_i^2 =$ <b style="color:${C.teal}">${f3(cap)}</b></div>
-    <div>remaining $=$ total $-$ captured $=$ <b style="color:${C.purple}">${f3(TOTAL - cap)}</b></div>
-    <div class="lv-dim">total $= \\mathrm{Var}(x_1) + \\mathrm{Var}(x_2) = ${f3(VAR1)} + ${f3(VAR2)} = ${f3(TOTAL)}$ (never changes)</div>`,
-  { left: '59%', top: '50%', width: '40%' });
-}
 
 // ════════ PCA: projection animation, flattening, squares, HUD labels ════════
 const ORIGIN_W = () => PW([0, 0]);
@@ -1183,24 +1138,6 @@ function zLabels(zs) {
   }
   return out;
 }
-// horizontal stacked bar: [captured | remaining] = total
-// Variance as AREA: the fixed outer square is the total variance; the square growing from the
-// bottom-left corner is what direction v captures; what's left is the L-shaped remainder.
-function squarePanel(cap, total, { x0, y0, side, capCol = C.teal, remCol = C.purple, pc1 = null }) {
-  const k = side / Math.sqrt(Math.max(total, 1e-9));
-  const cs = Math.max(0.01, Math.sqrt(Math.max(cap, 0)) * k);
-  const tot = new Rectangle({ width: side, height: side, color: remCol, fillOpacity: 0.35, strokeWidth: 2 });
-  tot.moveTo([x0 + side / 2, y0 + side / 2, 0]);
-  const c = new Rectangle({ width: cs, height: cs, color: capCol, fillOpacity: 0.9, strokeWidth: 0 });
-  c.moveTo([x0 + cs / 2, y0 + cs / 2, 0]);
-  const objs = [tot, c];
-  if (pc1 != null) {
-    const ps = Math.sqrt(Math.max(pc1, 0)) * k;
-    objs.push(dline([x0, y0 + ps, 0], [x0 + ps, y0 + ps, 0], C.yellow, 2), dline([x0 + ps, y0, 0], [x0 + ps, y0 + ps, 0], C.yellow, 2));
-  }
-  objs.capSide = cs;
-  return objs;
-}
 // stacked bar: whole length = total variance; segments = [[value, color], ...]; optional dashed tick at `tick`
 function capBar(segs, total, { x0 = 1.55, y = -2.0, w = 5.2, h = 0.42, tick = null } = {}) {
   const objs = []; let x = x0;
@@ -1212,70 +1149,6 @@ function capBar(segs, total, { x0 = 1.55, y = -2.0, w = 5.2, h = 0.42, tick = nu
   const fr = new Rectangle({ width: w, height: h, color: C.white, fillOpacity: 0, strokeWidth: 1.5 }); fr.moveTo([x0 + w / 2, y, 0]); objs.push(fr);
   if (tick != null) { const tx = x0 + (tick / total) * w; objs.push(dline([tx, y - h / 2 - 0.15, 0], [tx, y + h / 2 + 0.15, 0], C.yellow, 2.5)); objs.tickX = tx; }
   return objs;
-}
-function stackBar(cap, total, y = -3.0, x0 = 1.45, w = 5.2) {
-  const cw = Math.max(0.01, (cap / total) * w), rw = Math.max(0.01, w - cw);
-  const a = new Rectangle({ width: cw, height: 0.32, color: C.teal, fillOpacity: 0.85, strokeWidth: 0 }); a.moveTo([x0 + cw / 2, y, 0]);
-  const b = new Rectangle({ width: rw, height: 0.32, color: C.purple, fillOpacity: 0.85, strokeWidth: 0 }); b.moveTo([x0 + cw + rw / 2, y, 0]);
-  return [a, b];
-}
-function dimPlane(on) {
-  const ax = S.axesHidden ? [] : (S.paxes || []).filter((m) => !m._grid); // faint grid stays as is
-  if (on) return [ax.map((m) => fadeOut(m, 0.5)), (S.pdots || []).flatMap((d) => [recolor(d.dot, C.dim, 0.5), fadeOut(d.lab, 0.4)])];
-  return [ax.map((m) => fadeIn(m, 0.5)), (S.pdots || []).flatMap((d) => [recolor(d.dot, C.blue, 0.5), fadeIn(d.lab, 0.4)])];
-}
-
-// One full "project → flatten → squares → variance" beat for direction v (used by the guided steps)
-async function varianceBeat(v, vTex, { flatten = true, worked = true } = {}) {
-  S.v = v;
-  const ang = Math.atan2(v[1], v[0]);
-  const vr = keep(await row(['\\mathbf{v}=(', { t: vTex[0], k: 'a' }, ',', { t: vTex[1], k: 'b' }, ')'], 1.4, 0.15, { size: 28, color: C.teal, gap: 0.04 }));
-  const ln = dirLine(v); keep(ln);
-  await play(create(ln, 0.7), vr.map((m) => fadeIn(m, 0.4)));
-  pfront();
-  // worked example: point 1
-  const p = P_CEN[0];
-  let r1 = null;
-  if (worked) {
-    r1 = keep(await row([{ t: 'z_1', c: C.yellow }, '=', { t: sgn(p[0]), k: 'x' }, '\\cdot', { t: vTex[0], k: 'a' }, '+', { t: sgn(p[1]), k: 'y' }, '\\cdot', { t: vTex[1], k: 'b' }, '=', { t: f2(zOf(p, v)), k: 'v', c: C.yellow }], 1.4, -0.55, { size: 28, gap: 0.06 }));
-    const slots = ['x', 'a', 'y', 'b'].map((k) => r1.byKey(k));
-    await play(r1.filter((m) => !slots.includes(m) && m !== r1.byKey('v')).map((m) => fadeIn(m, 0.3)));
-    await fly([[S.pcen[0].byKey('x'), slots[0]], [vr.byKey('a'), slots[1]], [S.pcen[0].byKey('y'), slots[2]], [vr.byKey('b'), slots[3]]], 0.8);
-    await play(write(r1.byKey('v'), 0.4));
-  }
-  // every point slides onto the line
-  const { feet, perps } = await projectAnim(P_CEN, P_CEN, [0, 0], v, 1.1);
-  keep(feet, perps);
-  pfront(); scene.remove(...feet); scene.add(...feet);
-  // turn the line flat so v becomes a number line
-  if (flatten && Math.abs(ang) > 1e-6) {
-    await play(dimPlane(true), perps.map((l) => fadeOut(l, 0.4)));
-    const flatLn = line(PW([PLO, 0]), PW([PHI, 0]), C.teal, 3); keep(flatLn);
-    await play(feet.map((m) => rotAbout(m, -ang, ORIGIN_W(), 1.4)), fadeOut(ln, 0.9), fadeIn(flatLn, 1.2));
-    S.flat = true;
-  } else if (Math.abs(ang) < 1e-6) {
-    await play(perps.map((l) => fadeOut(l, 0.4)));
-  }
-  const zs = P_CEN.map((q) => zOf(q, v));
-  const zl = zLabels(zs); keep(zl);
-  await play(zl.map((m) => write(m, 0.5)));
-  // z column fed from the number line
-  const zh = tex('z', [PCOL.z, 3.68, 0], { size: 26, color: C.yellow });
-  const zc = zColumn(v); keep(zh, zc); S.zc = zc;
-  await play(fadeIn(zh, 0.3));
-  await fly(zl.map((m, i) => [m, zc[i]]), 0.9);
-  // squares: variance is their average area
-  const sq = zSquares(zs); keep(sq);
-  await play(sq.map((m) => fadeIn(m, 0.7)));
-  const pieces = [{ t: '\\mathrm{Var}(z)', c: C.teal }, '=', '\\tfrac{1}{6}\\big('];
-  P_CEN.forEach((q, i) => { if (i) pieces.push('+'); pieces.push({ t: `${sgn(zOf(q, v))}^2`, k: 'z' + i }); });
-  pieces.push('\\big)', '=', { t: f3(capVar(v)), k: 'v', c: C.teal });
-  const rv = keep(await row(pieces, 1.4, -1.35, { size: 26, gap: 0.05, maxW: 5.3 }));
-  const zsl = P_CEN.map((_, i) => rv.byKey('z' + i));
-  await play(rv.filter((m) => !zsl.includes(m) && m !== rv.byKey('v')).map((m) => fadeIn(m, 0.3)));
-  await fly(zc.map((m, i) => [m, zsl[i]]), 0.8);
-  await play(write(rv.byKey('v'), 0.4));
-  return { rv, ln, feet };
 }
 
 // ---- "how we measure spread": variance of one column, before any projection
@@ -1675,7 +1548,6 @@ const PCA_SECTIONS = [
           await play(vv.map((m) => write(m, 0.5)), lab.map((m) => fadeIn(m, 0.5)));
           const bw = 5.2, bx = 1.5, by = 0.0;
           const sqp = capBar([[c1, C.yellow], [c2, C.pink]], TOTAL, { x0: bx, y: by, w: bw }); keep(sqp);
-          const x1 = bx + (c1 / TOTAL) * bw;
           const sl = keep([tex('\\text{PC1}', [bx + (c1 / TOTAL) * bw / 2, by - 0.5, 0], { size: 20, color: C.yellow }), tex('\\text{PC2}', [bx + bw - 0.3, by - 0.5, 0], { size: 20, color: C.pink }),
             tex('\\text{whole bar = total variance}', [bx + bw / 2, by - 1.05, 0], { size: 18, color: C.grey })]);
           await play(create(sqp[2], 0.4));
@@ -2250,7 +2122,7 @@ document.addEventListener('keydown', (e) => {
 window.__goTo = goTo; window.__open = openSection; window.__cur = () => [sec, cur]; window.__busy = () => busy;
 const nav = installNav({
   SECTIONS, goTo, openSection,
-  where: () => [sec, cur], isBusy: () => busy,
+  where: () => [sec, cur],
   renderMath: (el) => renderMathInElement(el, KOPTS),
 });
 nav.start();
