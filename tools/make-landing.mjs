@@ -19,7 +19,7 @@ const apps = readdirSync('.')
     return { dir, ...app };
   });
 
-function card({ dir, title, blurb, draft, tabs }) {
+function card({ dir, title, draft, tabs }) {
   const groups = [...new Set(tabs.map((t) => t.group))];
   const rows = groups.map((g) => {
     const links = tabs
@@ -30,7 +30,6 @@ function card({ dir, title, blurb, draft, tabs }) {
   return `
   <section>
     <h2><a href="${dir}/index.html"><span class="n">${dir.slice(0, 2)}</span>${esc(title)}</a>${draft ? '<span class="tag">draft</span>' : ''}</h2>
-    <p>${esc(blurb)}</p>
     ${rows.join('\n    ')}
   </section>`;
 }
@@ -47,29 +46,24 @@ writeFileSync(
 <style>
   body { margin:0; background:#000; color:#eee; font-family:KaTeX_Main, Georgia, serif; }
   main { max-width:820px; margin:0 auto; padding:48px 24px; }
-  h1 { font-weight:normal; font-size:30px; margin:0 0 6px; }
+  h1 { font-weight:normal; font-size:30px; margin:0 0 28px; }
   h1 span, .n { color:#58C4DD; }
-  .sub { color:#666; margin:0 0 28px; }
   section { border:1px solid #222; border-radius:4px; padding:16px 20px; margin-bottom:14px; }
-  h2 { font-weight:normal; font-size:22px; margin:0; }
+  h2 { font-weight:normal; font-size:22px; margin:0 0 10px; }
   h2 a { color:inherit; text-decoration:none; }
   h2 a:hover { color:#58C4DD; }
   .n { font-size:14px; letter-spacing:1.5px; margin-right:10px; }
   .tag { font-size:12px; color:#666; border:1px solid #333; border-radius:3px; padding:1px 6px; margin-left:10px; vertical-align:middle; }
-  p { color:#8a8a8a; margin:6px 0 10px; line-height:1.45; }
   .row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:6px; }
   .grp { color:#555; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; min-width:100px; }
   .row a { color:#bbb; text-decoration:none; font-size:14.5px; border:1px solid #2a2a2a; border-radius:3px; padding:3px 9px; }
   .row a:hover { color:#58C4DD; border-color:#58C4DD; }
-  .keys { color:#444; font-size:13px; margin-top:24px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Data 100, <span>step by step</span></h1>
-  <p class="sub">Animated walkthroughs where every number shows where it came from.</p>
 ${apps.map(card).join('\n')}
-  <p class="keys">Inside a topic: → next step · ← back · C contents · the address bar always links to the current step.</p>
 </main>
 </body>
 </html>

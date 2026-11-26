@@ -1,6 +1,5 @@
 {
   "title": "PCA & Clustering",
-  "blurb": "Centering, projection & variance, principal components, scree plots; K-means, initialization, hierarchical clustering, linkage and silhouette scores.",
   "tabs": [
     { "id": "pca", "name": "PCA walkthrough", "group": "PCA" },
     { "id": "pca-playground", "name": "PCA playground", "group": "PCA" },

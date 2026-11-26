@@ -1,6 +1,5 @@
 {
   "title": "Logistic Regression & Classification",
-  "blurb": "From x to a probability, cross-entropy loss, the decision boundary, confusion matrices and the ROC curve.",
   "tabs": [
     { "id": "predict", "name": "Predictions", "group": "Step by step" },
     { "id": "loss", "name": "Cross-entropy", "group": "Step by step" },

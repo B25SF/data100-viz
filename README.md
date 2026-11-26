@@ -43,7 +43,7 @@ exact step.
 NN-topic/
   src/index.html     page layout and CSS
   src/main.js        all of the topic's code (see below)
-  viz.json           title, blurb and tab list shown on the directory page
+  viz.json           title and tab list shown on the directory page
   package.json       dependencies, plus `npm run build` / `npm run serve`
 shared/nav.js        URL #tab/step, contents panel, "All topics" link (bundled into every topic)
 shared/stage-fit.js  scales the text over the canvas with the canvas (narrow screens)
@@ -92,7 +92,7 @@ note that a standalone `p` gets rewritten to `\mathit{p}` (the italic p glyph re
 
 1. Copy `03-random-variables` to e.g. `04-bias-variance`. The number sets the order on the directory page.
 2. Change the title in `src/index.html` and `name` in `package.json`.
-3. Fill in `viz.json`. The `tabs` must match the `id`s in `SECTIONS`, and the build stops if one doesn't.
+3. Fill in `viz.json` (title and tabs). The `tabs` must match the `id`s in `SECTIONS`, and the build stops if one doesn't.
 4. Run `bash build-all.sh`.
 
 ## Testing tools
