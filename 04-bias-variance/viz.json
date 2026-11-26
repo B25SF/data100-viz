@@ -1,0 +1,10 @@
+{
+  "title": "Bias & Variance",
+  "tabs": [
+    { "id": "dgp", "name": "Data-generating process", "group": "Step by step" },
+    { "id": "fits", "name": "Many fits", "group": "Step by step" },
+    { "id": "decomp", "name": "Decomposition", "group": "Step by step" },
+    { "id": "tradeoff", "name": "Tradeoff", "group": "Step by step" },
+    { "id": "pg-degree", "name": "Degree", "group": "Playgrounds" }
+  ]
+}

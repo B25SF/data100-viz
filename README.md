@@ -8,6 +8,7 @@ from where it was computed, so students can see where each value comes from.
 | `01-pca-clustering` | PCA, K-means, hierarchical clustering, silhouette (Disc 13) |
 | `02-logistic-regression` | Predictions, cross-entropy, decision boundary, confusion matrix, ROC |
 | `03-random-variables` | Random variables (draft) |
+| `04-bias-variance` | Estimators, bias and variance: many fits, the decomposition, the tradeoff |
 
 Built with [manim-web](https://github.com/maloyan/manim-web) and [KaTeX](https://katex.org), bundled with
 [esbuild](https://esbuild.github.io). Each topic is a static page with no backend.
