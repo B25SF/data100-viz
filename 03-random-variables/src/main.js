@@ -33,6 +33,9 @@ const C = {
   teal: '#5CD0B3',
   pink: '#D147BD',
 };
+const f2 = (x) => x.toFixed(2);
+// row pieces for "(a + b + ...)" with every term in color c
+const sumOf = (ts, c) => ['(', ...ts.flatMap((t, i) => (i ? ['+', { t: String(t), c }] : [{ t: String(t), c }])), ')'];
 
 // ════════════════════════════ scene ════════════════════════════
 const host = document.getElementById('stage');
@@ -95,8 +98,8 @@ const fulcrum = (x, y, color = C.green) =>
   new Polygon({
     vertices: [
       [x, y, 0],
-      [x - 0.2, y - 0.38, 0],
-      [x + 0.2, y - 0.38, 0],
+      [x - 0.14, y - 0.3, 0],
+      [x + 0.14, y - 0.3, 0],
     ],
     color,
     fillOpacity: 0.9,
@@ -620,14 +623,16 @@ function distPlot(vals, probs, plabs, x0, y0, w, opt = {}) {
     plab: plabs.map((t, k) => (t ? tex(t, [X(k), top(k) + 0.28, 0], { size: psize, color: pcol }) : null)),
   };
 }
-async function showDist(d) {
+// from: optional sources that the probability labels fly in from (otherwise they fade in)
+async function showDist(d, from) {
   keep(d.axis, d.vlab, d.bars, d.plab);
   await play(
     fadeIn(d.axis, 0.4),
     d.vlab.map((m) => fadeIn(m, 0.4)),
   );
   await play(d.bars.map((b) => b && grow(b, [0, -1, 0], 0.6)));
-  await play(d.plab.map((m) => m && fadeIn(m, 0.4)));
+  if (from) await fly(d.plab.map((m, k) => [from[k], m]));
+  else await play(d.plab.map((m) => m && fadeIn(m, 0.4)));
 }
 
 // ════════════════════════════ Expectation ════════════════════════════
@@ -769,9 +774,11 @@ const variance = [
           [
             '\\mathbb{E}[X]',
             '=',
-            '(1+2+3+4+5+6)',
+            ...sumOf(DIE, C.yellow),
             '\\cdot',
             { t: '1/6', k: 'p', c: C.teal },
+            '=',
+            { t: '21/6', k: 's', c: C.green },
             '=',
             { t: '7/2', k: 'f', c: C.green },
             '=',
@@ -779,10 +786,10 @@ const variance = [
           ],
           RX,
           3.35,
-          { size: 26 },
+          { size: 26, maxW: 6.1 },
         ),
       );
-      await fillRow(r, { p: d.plab[0] }, { last: ['f', 'v'] });
+      await fillRow(r, { p: d.plab[0] }, { last: ['s', 'f', 'v'] });
       S.e72 = r.byKey('f');
       const ml = keep(dline([d.at(3.5), -3.0, 0], [d.at(3.5), 2.9, 0], C.green, 2));
       S.mean = keep(tex('3.5', [d.at(3.5), -3.32, 0], { size: 20, color: C.green }));
@@ -845,7 +852,7 @@ const variance = [
       const pieces = ['\\mathrm{Var}(X)', '=', { t: '1/6', k: 'p', c: C.teal }, '\\cdot', '('];
       SQ.forEach((t, k) => pieces.push(...(k ? ['+'] : []), { t, k: 's' + k, c: C.gold }));
       pieces.push(')', '=', { t: '35/12', k: 'v', c: C.gold });
-      const r = keep(await row(pieces, RX, 0.3, { size: 24, maxW: 6.3 }));
+      const r = keep(await row(pieces, RX, 0.3, { size: 24, maxW: 6.0 }));
       const src = { p: S.dd.plab[0] };
       SQ.forEach((_, k) => (src['s' + k] = S.sd.plab[k]));
       await fillRow(r, src, { last: ['v'] });
@@ -867,41 +874,56 @@ const variance = [
           [
             '\\mathbb{E}[X^2]',
             '=',
-            '(1+4+9+16+25+36)',
+            ...sumOf(
+              DIE.map((x) => `${x}^2`),
+              C.yellow,
+            ),
             '\\cdot',
             { t: '1/6', k: 'p', c: C.teal },
             '=',
-            { t: '91/6', k: 'v' },
+            { t: '91/6', k: 'v', c: C.blue },
           ],
           RX,
           -1.35,
-          { size: 24 },
+          { size: 24, maxW: 6.0 },
         ),
       );
       await fillRow(e2, { p: S.dd.plab[0] }, { last: ['v'] });
+      // (E[X])^2 = (7/2)^2 = 49/4, then subtract
+      const sq = keep(
+        await row(
+          [
+            '(\\mathbb{E}[X])^2',
+            '=',
+            '(',
+            { t: '7/2', k: 'b', c: C.green },
+            ')^2',
+            '=',
+            { t: '49/4', k: 'v', c: C.green },
+          ],
+          RX,
+          -2.05,
+          { size: 24 },
+        ),
+      );
+      await fillRow(sq, { b: S.e72 }, { last: ['v'] });
       const v = keep(
         await row(
           [
             '\\mathrm{Var}(X)',
             '=',
-            { t: '91/6', k: 'a' },
+            { t: '91/6', k: 'a', c: C.blue },
             '-',
-            '(',
-            { t: '7/2', k: 'b', c: C.green },
-            ')^2',
-            '=',
-            '91/6',
-            '-',
-            '49/4',
+            { t: '49/4', k: 'b', c: C.green },
             '=',
             { t: '35/12', k: 'v', c: C.gold },
           ],
           RX,
-          -2.1,
+          -2.75,
           { size: 24 },
         ),
       );
-      await fillRow(v, { a: e2.byKey('v'), b: S.e72 }, { last: ['v'] });
+      await fillRow(v, { a: e2.byKey('v'), b: sq.byKey('v') }, { last: ['v'] });
       S.v2 = v.byKey('v');
     },
   },
@@ -916,16 +938,18 @@ const variance = [
             '=',
             '\\sqrt{\\mathrm{Var}(X)}',
             '=',
-            { t: '\\sqrt{35/12}', c: C.gold },
+            '(',
+            { t: '35/12', k: 'a', c: C.gold },
+            ')^{1/2}',
             '\\approx',
-            '1.71',
+            { t: '1.71', k: 'v', c: C.pink },
           ],
           RX,
-          -3.0,
-          { size: 26 },
+          -3.45,
+          { size: 24 },
         ),
       );
-      await fillRow(r);
+      await fillRow(r, { a: S.v2 }, { last: ['v'] });
     },
   },
 ];
@@ -1063,7 +1087,7 @@ const sums = [
           ],
           0.4,
           0.5,
-          { size: 24, maxW: 6.4 },
+          { size: 24, maxW: 6.1 },
         ),
       );
       await fillRow(R, { a: v, b: v }, { last: ['v'] });
@@ -1099,7 +1123,8 @@ const sums = [
       await play(ttl.map((m) => fadeIn(m, 0.4)));
       await showDist(dL);
       await showDist(dR);
-      const ml = keep([dL, dR].map((d) => dline([d.at(7), -3.25, 0], [d.at(7), -1.3, 0], C.green, 2)));
+      // white, so the line shows over the yellow bar at 7
+      const ml = keep([dL, dR].map((d) => dline([d.at(7), -3.25, 0], [d.at(7), -1.3, 0], C.white, 2.5)));
       await play(ml.map((m) => create(m, 0.5)));
     },
   },
@@ -1113,9 +1138,32 @@ const binomial = [
     run: async () => {
       resetState();
       S.bd = distPlot([0, 1], [0.4, 0.6], ['0.4', '0.6'], -6.4, 0.3, 4.0, { bw: 1.2, color: C.pink });
-      const ttl = keep(ptitle('X \\sim \\mathrm{Bernoulli}(p), \\; p = 0.6', -4.4, 3.55));
+      const ttl = keep(ptitle('X \\sim \\mathrm{Bernoulli}(p)', -4.4, 3.55));
       await play(fadeIn(ttl, 0.4));
-      await showDist(S.bd);
+      const p1 = keep(
+        await row(['P(X = 1)', '=', 'p', '=', { t: '0.6', k: 'v', c: C.teal }], -1.4, 3.45, { size: 24 }),
+      );
+      await fillRow(p1);
+      const p0 = keep(
+        await row(
+          [
+            'P(X = 0)',
+            '=',
+            '1 - p',
+            '=',
+            '1',
+            '-',
+            { t: '0.6', k: 'a', c: C.teal },
+            '=',
+            { t: '0.4', k: 'v', c: C.teal },
+          ],
+          2.0,
+          3.45,
+          { size: 24 },
+        ),
+      );
+      await fillRow(p0, { a: p1.byKey('v') }, { last: ['v'] });
+      await showDist(S.bd, [p0.byKey('v'), p1.byKey('v')]);
     },
   },
   {
@@ -1311,25 +1359,26 @@ const covariance = [
         ptitle('(X, Y) \\text{: 4 pairs, probability } 1/4 \\text{ each}', -3.7, 2.95),
       ]);
       await play(ax.map((m) => fadeIn(m, 0.4)));
-      S.cd = keep(CPTS.map(([x, y]) => dot(PC(x, y), C.white, 0.1)));
-      await play(S.cd.map((m) => fadeIn(m, 0.4)));
-      const ex = keep(
-        await row(['\\mathbb{E}[X]', '=', '(1+2+3+4)/4', '=', { t: '2.5', k: 'v', c: C.green }], RX, 3.3, { size: 24 }),
-      );
+      const pts = keep(CPTS.map(([x, y]) => dot(PC(x, y), C.white, 0.1)));
+      await play(pts.map((m) => fadeIn(m, 0.4)));
+      const mean = (lhs, vals, c, y) =>
+        row(
+          [lhs, '=', { t: '1/4', c: C.teal }, '\\cdot', ...sumOf(vals, c), '=', { t: '2.5', k: 'v', c: C.green }],
+          RX,
+          y,
+          { size: 24 },
+        );
+      const ex = keep(await mean('\\mathbb{E}[X]', [1, 2, 3, 4], C.yellow, 3.3));
       await fillRow(ex, {}, { last: ['v'] });
-      const ey = keep(
-        await row(['\\mathbb{E}[Y]', '=', '(1+3+2+4)/4', '=', { t: '2.5', k: 'v', c: C.green }], RX, 2.75, {
-          size: 24,
-        }),
-      );
+      const ey = keep(await mean('\\mathbb{E}[Y]', [1, 3, 2, 4], C.blue, 2.75));
       await fillRow(ey, {}, { last: ['v'] });
       const ml = keep([dline(PC(2.5, 0), PC(2.5, 4.6), C.green, 2), dline(PC(0, 2.5), PC(4.6, 2.5), C.green, 2)]);
-      S.mx = keep(tex('2.5', [PC(2.5, 0)[0], PC(0, 0)[1] - 0.3, 0], { size: 20, color: C.green }));
-      S.my = keep(tex('2.5', [PC(0, 0)[0] - 0.3, PC(0, 2.5)[1], 0], { size: 20, color: C.green }));
+      const mx = keep(tex('2.5', [PC(2.5, 0)[0], PC(0, 0)[1] - 0.3, 0], { size: 20, color: C.green }));
+      const my = keep(tex('2.5', [PC(0, 0)[0] - 0.3, PC(0, 2.5)[1], 0], { size: 20, color: C.green }));
       await play(ml.map((m) => create(m, 0.5)));
       await fly([
-        [ex.byKey('v'), S.mx],
-        [ey.byKey('v'), S.my],
+        [ex.byKey('v'), mx],
+        [ey.byKey('v'), my],
       ]);
     },
   },
@@ -1404,7 +1453,7 @@ const covariance = [
             { t: '2.25', k: 'd', c: C.green },
             ')',
             '=',
-            { t: '1', k: 'v' },
+            { t: '1', k: 'v', c: C.purple },
           ],
           RX,
           0.15,
@@ -1417,24 +1466,24 @@ const covariance = [
   },
   {
     cap: 'Correlation divides by both standard deviations: $r(X, Y) = \\mathrm{Cov}(X, Y) / (\\mathrm{SD}(X)\\,\\mathrm{SD}(Y))$. It has no units and is always between $-1$ and $1$.',
+    sub: 'Here $\\mathrm{SD}(X)\\,\\mathrm{SD}(Y) = \\sqrt{1.25} \\cdot \\sqrt{1.25} = 1.25$, since $X$ and $Y$ have the same variance.',
     run: async () => {
-      const v = keep(
+      // X and Y take the same values 1..4, so they have the same variance; the sum is split over two lines
+      const dev = (xs) =>
+        xs.flatMap((x) => ['+', '(', { t: String(x), c: C.yellow }, '-', { t: '2.5', c: C.green }, ')^2']);
+      const v1 = keep(
         await row(
-          [
-            '\\mathrm{Var}(X)',
-            '=',
-            '\\mathrm{Var}(Y)',
-            '=',
-            { t: '1/4', c: C.teal },
-            '\\cdot',
-            '(1.5^2 + 0.5^2 + 0.5^2 + 1.5^2)',
-            '=',
-            { t: '1.25', k: 'v', c: C.gold },
-          ],
+          ['\\mathrm{Var}(X)', '=', { t: '1/4', c: C.teal }, '\\cdot', '(', ...dev([1, 2]).slice(1)],
           RX,
-          -0.7,
-          { size: 22, maxW: 6.3 },
+          -0.6,
+          {
+            size: 22,
+          },
         ),
+      );
+      await fillRow(v1);
+      const v = keep(
+        await row([...dev([3, 4]), ')', '=', { t: '1.25', k: 'v', c: C.gold }], RX + 1.75, -1.15, { size: 22 }),
       );
       await fillRow(v, {}, { last: ['v'] });
       const r = keep(
@@ -1442,22 +1491,20 @@ const covariance = [
           [
             'r(X, Y)',
             '=',
-            { t: '1', k: 'a' },
-            '/',
-            '(',
-            { t: '\\sqrt{1.25}', c: C.gold },
-            '\\cdot',
-            { t: '\\sqrt{1.25}', c: C.gold },
-            ')',
+            '\\frac{\\mathrm{Cov}(X, Y)}{\\mathrm{SD}(X)\\,\\mathrm{SD}(Y)}',
             '=',
-            { t: '0.8', k: 'v' },
+            { t: '1', k: 'a', c: C.purple },
+            '/',
+            { t: '1.25', k: 'b', c: C.gold },
+            '=',
+            { t: '0.8', k: 'v', c: C.pink },
           ],
           RX,
-          -1.6,
-          { size: 26 },
+          -2.0,
+          { size: 26, maxW: 6.1 },
         ),
       );
-      await fillRow(r, { a: S.cov }, { last: ['v'] });
+      await fillRow(r, { a: S.cov, b: v.byKey('v') }, { last: ['v'] });
     },
   },
   {
@@ -1481,22 +1528,23 @@ const covariance = [
         pts.map((m) => fadeIn(m, 0.4)),
         pl.map((m) => fadeIn(m, 0.4)),
       );
-      const ex = keep(
-        await row(['\\mathbb{E}[X]', '=', '(-1 + 0 + 1)/3', '=', { t: '0', k: 'v', c: C.green }], RX, 3.3, {
-          size: 24,
-        }),
-      );
+      const mean = (lhs, vals, c, v, y) =>
+        row(
+          [lhs, '=', { t: '1/3', c: C.teal }, '\\cdot', ...sumOf(vals, c), '=', { t: v, k: 'v', c: C.green }],
+          RX,
+          y,
+          {
+            size: 24,
+          },
+        );
+      const ex = keep(await mean('\\mathbb{E}[X]', [-1, 0, 1], C.yellow, '0', 3.3));
       await fillRow(ex, {}, { last: ['v'] });
-      const ey = keep(
-        await row(['\\mathbb{E}[Y]', '=', '(1 + 0 + 1)/3', '=', { t: '2/3', k: 'v', c: C.green }], RX, 2.75, {
-          size: 24,
-        }),
-      );
+      const ey = keep(await mean('\\mathbb{E}[Y]', [1, 0, 1], C.blue, '2/3', 2.75));
       await fillRow(ey, {}, { last: ['v'] });
       const ml = keep(dline(P2(-1.4, 2 / 3), P2(1.4, 2 / 3), C.green, 2));
-      S.my2 = keep(tex('2/3', [P2(1.4, 0)[0] + 0.3, P2(0, 2 / 3)[1], 0], { size: 20, color: C.green }));
+      const my = keep(tex('2/3', [P2(1.4, 0)[0] + 0.3, P2(0, 2 / 3)[1], 0], { size: 20, color: C.green }));
       await play(create(ml, 0.5));
-      await fly([[ey.byKey('v'), S.my2]]);
+      await fly([[ey.byKey('v'), my]]);
     },
   },
   {
@@ -1505,7 +1553,7 @@ const covariance = [
     run: async () => {
       const labs = [];
       for (const [i, [x, y, v]] of CPTS2.entries()) {
-        const col = v[0] === '-' ? C.red : x ? C.green : C.white;
+        const col = v[0] === '-' ? C.red : x ? C.green : C.grey;
         const r = keep(
           await row(
             [
@@ -1527,12 +1575,13 @@ const covariance = [
           ),
         );
         await fillRow(r, {}, { s: 0.6, last: ['v'] });
-        const at = x ? [P2(x / 2, 0)[0], P2(0, 5 / 6)[1], 0] : [P2(0, 0)[0] + 0.25, P2(0, 1 / 3)[1], 0];
-        const lb = keep(tex(v, at, { size: 20, color: col }));
-        if (x) {
-          const bx = keep(covBox(P2, 0, 2 / 3, x, y));
-          await play(create(bx, 0.5));
+        if (!x) {
+          labs.push(r.byKey('v')); // (0, 0) sits on the mean of X: its rectangle has no width, so no label
+          continue;
         }
+        const lb = keep(tex(v, [P2(x / 2, 0)[0], P2(0, 5 / 6)[1], 0], { size: 20, color: col }));
+        const bx = keep(covBox(P2, 0, 2 / 3, x, y));
+        await play(create(bx, 0.5));
         await fly([[r.byKey('v'), lb]], 0.6);
         labs.push(lb);
       }
@@ -1548,12 +1597,12 @@ const covariance = [
             { t: '-1/3', k: 'a', c: C.red },
             ')',
             '+',
-            { t: '0', k: 'b' },
+            { t: '0', k: 'b', c: C.grey },
             '+',
             { t: '1/3', k: 'c', c: C.green },
             ')',
             '=',
-            { t: '0', k: 'v' },
+            { t: '0', k: 'v', c: C.purple },
           ],
           RX,
           0.25,
@@ -1571,7 +1620,6 @@ const covariance = [
 ];
 
 // ════════════════════════════ Playground ════════════════════════════
-const f2 = (x) => x.toFixed(2);
 const slider = (id, label, min, max, step, val) =>
   `<label>${label} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><span class="val" id="${id}-v"></span></label>`;
 const hc = (c, s) => `<span style="color:${c}">${s}</span>`;
@@ -1639,16 +1687,22 @@ const PG_BERN = {
             (x, y) => PB(x, y),
             C.gold,
           ),
-          dline(PB(0.5, 0), PB(0.5, 0.25), C.dim, 1.5),
-          dline(PB(0, 0.25), PB(0.5, 0.25), C.dim, 1.5),
-          tex(
-            '\\text{largest at } p = 0.5\\text{: } 0.5 \\cdot 0.5 = 0.25',
-            [PB(0.5, 0)[0], PB(0, 0.25)[1] + 0.35, 0],
-            {
-              size: 20,
-            },
-          ),
+          dline(PB(0.5, 0), PB(0.5, 0.25), C.grey, 1.5),
+          dline(PB(0, 0.25), PB(0.5, 0.25), C.grey, 1.5),
           ptitle('\\mathrm{Var}(X) = p(1-p)', PB(0.5, 0)[0], 1.95),
+          ...(await row(
+            [
+              '\\text{largest at } p = 0.5\\text{: }',
+              { t: '0.5', c: C.teal },
+              '\\cdot',
+              { t: '0.5', c: C.teal },
+              '=',
+              { t: '0.25', c: C.gold },
+            ],
+            PB(0.5, 0)[0],
+            PB(0, 0.25)[1] + 0.35,
+            { size: 20, align: 'center' },
+          )),
         );
         S.pb = { p: 0.3 };
         S.redraw = pgBernRedraw;
