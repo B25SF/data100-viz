@@ -35,7 +35,7 @@ const C = {
 };
 const GHOST = '#2f6b7a'; // earlier fits, drawn faintly
 // colour of each part of the error: sigma^2 / Var / Bias
-const COL = { s2: C.teal, var: C.purple, bias: C.red };
+const COL = { s2: C.teal, var: '#C29BFF', bias: C.red }; // Var: a brighter purple than C.purple, readable on black
 
 // ════════════════════════════ math ════════════════════════════
 const nz = (x) => (Object.is(x, -0) || Math.abs(x) < 1e-12 ? 0 : x);
@@ -248,7 +248,7 @@ async function fillRow(r, src = {}, { s = 0.8, last = [] } = {}) {
 let S;
 function resetState() {
   scene.clear();
-  S = { work: [], draggables: null, redraw: null, dyn: [] };
+  S = { work: [], redraw: null, dyn: [] };
   hud(null);
 }
 const keep = (...ms) => {
@@ -393,10 +393,27 @@ function plotAxes() {
   return o;
 }
 const curve = (fn, col = C.blue, w = 3) => graph((x) => clamp(fn(x), -0.4, 9.4), 0, 9, PP, col, w);
+// only the parts of the curve inside the plot area (0 <= y <= 9.3), for fits that can leave it
+const inPlot = (y) => y >= 0 && y <= 9.3;
+function clippedCurve(fn, col, w) {
+  const out = [];
+  let a = null;
+  for (let i = 0; i <= 900; i++) {
+    const x = i / 100,
+      ok = inPlot(fn(x));
+    if (ok && a === null) a = x;
+    if ((!ok || i === 900) && a !== null) {
+      const b = ok ? x : x - 0.01;
+      if (b > a) out.push(graph(fn, a, b, PP, col, w, Math.max(4, Math.round((b - a) * 18))));
+      a = null;
+    }
+  }
+  return out;
+}
 const dataDots = (ys) => ys.map((y, i) => dot(PP(XS[i], y), C.white, 0.065));
 // the vertical number line beside the plot, on the same y scale
 let NX = -0.9;
-const NL = (v, dx = 0) => [NX + dx, PP(0, clamp(v, -0.4, 9.4))[1], 0];
+const NL = (v, dx = 0) => [NX + dx, PP(0, clamp(v, 0, 9.3))[1], 0];
 function numberLine() {
   const o = [line(NL(0), NL(9), C.grey, 2)];
   for (const y of [0, 2, 4, 6, 8]) o.push(line(NL(y, -0.06), NL(y, 0.06), C.grey, 2));
@@ -867,35 +884,59 @@ const decomp = [
   {
     fresh: true,
     cap: 'Now the numbers at $x_0 = 8$ from the Many fits tab, using the averages over the 10 datasets. $\\sigma^2 = 1$ comes from the data-generating process.',
-    sub: 'With these empirical averages the identity holds exactly: the three parts add up to the average of $\\sigma^2 + (\\hat f_k(x_0) - f(x_0))^2$ over the 10 fits.',
+    sub: `The sums ${f2(atX0(LOW).var * K)} and ${f2(atX0(HIGH).var * K)} are the 10 squared deviations added up in the Many fits tab. With these averages over the 10 fits, the three parts add up exactly.`,
     run: async () => {
       await cleanSlate();
       const top = keep(await row([...RISK, ...PARTS], DX, 3.25, { size: 24 }));
       await play(top.map((m) => fadeIn(m, 0.4)));
       S.rec = {};
       const hdr = keep(
-        await row(['\\text{From Many fits, at } x_0 = 8\\text{:}'], DX, 2.25, { size: 19, color: '#cfcfcf' }),
+        await row(
+          [
+            '\\text{From Many fits, at } x_0 = 8\\text{, where } f(x_0) =',
+            { t: f1(F0), k: 'f', c: C.yellow },
+            '\\text{:}',
+          ],
+          DX,
+          2.25,
+          { size: 19, color: '#cfcfcf' },
+        ),
       );
-      await play(fadeIn(hdr[0], 0.4));
+      await play(hdr.map((m) => fadeIn(m, 0.4)));
       for (const [j, d] of [LOW, HIGH].entries()) {
         const st = atX0(d);
+        // each value written out from its parts: E and f(x0) give Bias^2, the sum of squared deviations gives Var
         const r = keep(
           await row(
             [
-              `\\text{degree ${d}:}`,
-              '\\quad\\mathrm{Var}',
+              `\\text{degree ${d}:}\\quad E[\\hat f(x_0)]`,
               '=',
-              { t: f2(st.var), k: 'var', c: COL.var },
-              ',\\quad\\mathrm{Bias}^2',
+              { t: f1(st.E), k: 'E', c: C.gold },
+              ',\\qquad\\mathrm{Bias}^2',
+              '=',
+              '(',
+              { t: f1(st.E), k: 'Eb', c: C.gold },
+              '-',
+              { t: f1(F0), k: 'f', c: C.yellow },
+              ')^2',
               '=',
               { t: f2(st.b2), k: 'b2', c: COL.bias },
+              ',\\qquad\\mathrm{Var}',
+              '=',
+              '\\tfrac{1}{10}\\cdot',
+              { t: f2(st.var * K), k: 'ss', c: COL.var },
+              '=',
+              { t: f2(st.var), k: 'var', c: COL.var },
             ],
             DX,
             1.65 - j * 0.55,
-            { size: 21 },
+            { size: 20, maxW: 13.2 },
           ),
         );
-        await play(r.map((m) => fadeIn(m, 0.4)));
+        const part = (a, b) => Object.assign(r.slice(a, b), { byKey: r.byKey });
+        await fillRow(part(0, 3));
+        await fillRow(part(3, 12), { Eb: r.byKey('E'), f: hdr.byKey('f') }, { last: ['b2'] });
+        await fillRow(part(12), {}, { last: ['var'] });
         S.rec[d] = { r, st };
       }
       const s2 = keep(
@@ -911,14 +952,13 @@ const decomp = [
     cap:
       j === 0
         ? 'Degree 1: add noise, variance and bias squared. Most of the reducible error is bias.'
-        : 'Degree 6: a similar total, but now it is almost all variance. Two very different ways to be wrong.',
+        : 'Degree 6: a similar total, but the part a model can reduce is now almost all variance. Two very different ways to be wrong.',
     run: async () => {
       const { r: rec, st } = S.rec[d];
       const rr = keep(
         await row(
           [
-            `\\text{degree ${d}:}`,
-            '\\quad E[(Y - \\hat Y)^2]',
+            `\\text{degree ${d}:}\\quad E[(Y - \\hat Y)^2]`,
             '=',
             { t: '1', k: 's2', c: COL.s2 },
             '+',
@@ -945,7 +985,51 @@ const BEST = EX.reduce((b, e) => (e.test < b.test ? e : b)).d;
 const CG = { ox: -5.9, oy: -3.2, dx: 0.6, sy: 1.0, bw: 0.4 };
 const CP = (d, e) => [CG.ox + d * CG.dx, CG.oy + e * CG.sy, 0];
 const TT = { d: 0.25, test: 0.65, train: 3.95 };
-const TR = (d) => 2.55 - d * 0.5;
+const TR = (d) => 2.6 - d * 0.47;
+// inset under the table: the average fit E[f_hat] (the fit to f itself) against f, for Bias^2
+const IG = { ox: 0.6, oy: -3.75, sx: 0.27, sy: 0.19 };
+const IP = (x, y) => [IG.ox + x * IG.sx, IG.oy + y * IG.sy, 0];
+async function insetFrame() {
+  const o = keep([
+    line(IP(-0.3, 0), IP(9.3, 0), C.grey, 1.5),
+    line(IP(-0.3, 0), IP(-0.3, 9), C.grey, 1.5),
+    tex('\\text{average fit } E[\\hat f] \\text{ and } f', [IP(4.5, 0)[0], -1.75, 0], { size: 15, color: '#cfcfcf' }),
+    ...(await row(
+      [
+        '\\mathrm{Bias}^2',
+        '=',
+        '\\tfrac{1}{10}\\sum_i (',
+        { t: 'E[\\hat f(x_i)]', c: C.gold },
+        '-',
+        { t: 'f(x_i)', c: C.yellow },
+        ')^2',
+      ],
+      3.4,
+      -2.45,
+      { size: 16 },
+    )),
+  ]);
+  await play(o.map((m) => fadeIn(m, 0.4)));
+}
+// degree d in the inset: the gold average fit, red gaps to f at the 10 x's, and the resulting Bias^2
+async function insetBias(e, s) {
+  await drop(S.inset || [], 0.2 * s);
+  const g = polyfit(F, e.d);
+  const fc = graph(fTrue, 0, 9, IP, C.yellow, 2);
+  const gc = graph((x) => clamp(g(x), 0, 9), 0, 9, IP, C.gold, 2.5);
+  const gaps = XS.map((x, i) => line(IP(x, F[i]), IP(x, g(x)), COL.bias, 2.5));
+  const r = await row(
+    [`\\text{degree } ${e.d}\\text{:}\\quad\\mathrm{Bias}^2`, '=', { t: f2(e.b2), k: 'b2', c: COL.bias }],
+    3.4,
+    -3.15,
+    { size: 17 },
+  );
+  S.inset = keep([fc, gc, gaps, r]);
+  await play(fadeIn(fc, 0.3 * s), create(gc, 0.5 * s));
+  await play(gaps.map((m) => create(m, 0.4 * s)));
+  await fillRow(r, {}, { last: ['b2'] });
+  return r.byKey('b2');
+}
 function chartAxes() {
   const o = [
     line(CP(-0.7, 0), CP(DMAX + 0.6, 0), C.grey, 2),
@@ -967,7 +1051,7 @@ async function tradeRow(e, slow) {
       [
         { t: '1', k: 's2', c: COL.s2 },
         '+',
-        { t: f2(e.var), k: 'var', c: COL.var },
+        { t: `\\tfrac{${e.d + 1}}{10}`, k: 'var', c: COL.var },
         '+',
         { t: f2(e.b2), k: 'b2', c: COL.bias },
         '=',
@@ -982,9 +1066,10 @@ async function tradeRow(e, slow) {
   const s = slow ? 1 : 0.35;
   await play(
     fadeIn(dl, 0.3 * s),
-    r.slice(0, -1).map((m) => fadeIn(m, 0.4 * s)),
+    r.slice(0, 3).map((m) => fadeIn(m, 0.4 * s)),
   );
-  await play(write(r.byKey('test'), 0.4 * s));
+  const b2 = await insetBias(e, s);
+  await fillRow(Object.assign(r.slice(3), { byKey: r.byKey }), { b2 }, { s: 0.7 * s, last: ['test'] });
   // the bar: sigma^2, Var and Bias^2 stacked, each as tall as its number
   let y = 0;
   for (const [v, col] of [
@@ -1034,10 +1119,12 @@ const tradeoff = [
         o.map((m) => fadeIn(m, 0.4)),
         h.map((m) => fadeIn(m, 0.4)),
       );
+      await insetFrame();
     },
   },
   {
-    cap: 'Each bar stacks $\\sigma^2$, $\\mathrm{Var}$ and $\\mathrm{Bias}^2$, so its height is the test error (model risk). Degrees 0, 1 and 2 can’t bend enough to follow $f$: big bias.',
+    sub: 'Bias² (below the table): for least squares the average fit $E[\\hat f]$ is the fit to $f$ itself. Square its gaps from $f$ (red) at the 10 $x$’s and average them.',
+    cap: 'Each bar stacks $\\sigma^2$, $\\mathrm{Var}$ and $\\mathrm{Bias}^2$, so its height is the test error (model risk). Degrees 0 and 1 can’t bend enough to follow $f$: big bias. By degree 2 the bias is already smaller than the variance.',
     run: async () => {
       for (const e of EX.slice(0, 3)) await tradeRow(e, e.d < 2);
     },
@@ -1091,7 +1178,7 @@ const tradeoff = [
             [
               { t: '1', k: 's2', c: COL.s2 },
               '-',
-              { t: f2(e.var), k: 'var', c: COL.var },
+              { t: `\\tfrac{${e.d + 1}}{10}`, k: 'var', c: COL.var },
               '+',
               { t: f2(e.b2), k: 'b2', c: COL.bias },
               '=',
@@ -1139,12 +1226,12 @@ function pgRedraw() {
     st = atX0(p.d, p.D);
   const E = r2(st.E),
     b = r2(E - F0),
-    vr = r2(st.v.reduce((s, v) => s + (v - st.E) ** 2, 0) / K),
+    vr = r2(st.var),
     b2 = r2(b * b);
   const o = [];
-  st.fits.forEach((g) => o.push(curve(g, GHOST, 2)));
+  st.fits.forEach((g) => o.push(clippedCurve(g, GHOST, 2)));
   o.push(curve(fTrue, C.yellow, 2.5));
-  st.v.forEach((v, k) => o.push(dot(PP(X0, v), C.blue, 0.06), dot(nlDot(st, k), C.blue, 0.07)));
+  st.v.forEach((v, k) => o.push(inPlot(v) && dot(PP(X0, v), C.blue, 0.06), dot(nlDot(st, k), C.blue, 0.07)));
   const lo = Math.min(...st.v),
     hi = Math.max(...st.v);
   o.push(rect(NX + 0.06, (NL(lo)[1] + NL(hi)[1]) / 2, 0.62, NL(hi)[1] - NL(lo)[1] + 0.1, COL.var, 0.22));
@@ -1170,7 +1257,7 @@ function pgRedraw() {
       x: L,
       y: 1.6,
       size: sz,
-      html: `$\\mathrm{Bias} = E[\\hat f(x_0)] - f(x_0) =$ ${hc(C.gold, f2(E))} $-$ ${hc(C.yellow, f1(F0))} $=$ ${hc(COL.bias, f2(b))}`,
+      html: `$\\mathrm{Bias} = E[\\hat f(x_0)] - f(x_0) =$ ${hc(C.gold, f2(E))} $-$ ${hc(C.yellow, f2(F0))} $=$ ${hc(COL.bias, f2(b))}`,
     },
     {
       x: L,
@@ -1194,8 +1281,12 @@ function pgRedraw() {
       x: L,
       y: -1.6,
       size: 13,
-      color: '#777',
-      html: 'yellow: $f$ &nbsp; gold: average prediction &nbsp; red: bias &nbsp; purple: spread',
+      html: [
+        hc(C.yellow, 'yellow: $f$'),
+        hc(C.gold, 'gold: average prediction'),
+        hc(COL.bias, 'red: bias'),
+        hc(COL.var, 'purple: spread'),
+      ].join(' &nbsp; '),
     },
   ]);
   const e = $('g-d-v');
@@ -1245,41 +1336,6 @@ const SECTIONS = [
   PG_D,
 ];
 
-// ════════════════════════════ pointer ════════════════════════════
-function worldFromEvent(ev) {
-  const r = canvas.getBoundingClientRect();
-  return { x: ((ev.clientX - r.left) / r.width) * 14 - 7, y: 4 - ((ev.clientY - r.top) / r.height) * 8, r };
-}
-let gdrag = null;
-const nearDraggable = (p) =>
-  S &&
-  S.draggables &&
-  S.draggables.find((d) => {
-    const w = d.w();
-    return Math.hypot(w[0] - p.x, w[1] - p.y) < 0.35;
-  });
-host.addEventListener('pointermove', (ev) => {
-  const p = worldFromEvent(ev);
-  if (gdrag) {
-    gdrag.move(p.x, p.y);
-    return;
-  }
-  host.style.cursor = nearDraggable(p) ? 'grab' : 'default';
-});
-host.addEventListener('pointerdown', (ev) => {
-  if (busy) return;
-  const g = nearDraggable(worldFromEvent(ev));
-  if (g) {
-    gdrag = g;
-    host.setPointerCapture(ev.pointerId);
-    host.style.cursor = 'grabbing';
-    ev.preventDefault();
-  }
-});
-host.addEventListener('pointerup', () => {
-  gdrag = null;
-});
-
 // ════════════════════════════ navigation ════════════════════════════
 let sec = 0,
   cur = -1,
@@ -1322,10 +1378,8 @@ function renderChrome() {
   document.querySelectorAll('#tabs button').forEach((b, k) => b.classList.toggle('on', k === sec));
   $('cap').innerHTML = s.cap;
   $('sub').innerHTML = s.sub || '';
-  $('ans').innerHTML = s.ans || '';
-  $('ans').style.display = s.ans ? '' : 'none';
   $('ctl').innerHTML = s.controls || '';
-  for (const id of ['cap', 'sub', 'ans']) renderMathInElement($(id), KOPTS);
+  for (const id of ['cap', 'sub']) renderMathInElement($(id), KOPTS);
   $('prev').disabled = cur <= 0;
   $('next').disabled = cur >= steps.length - 1;
   $('prev').style.visibility =
@@ -1334,24 +1388,7 @@ function renderChrome() {
       steps.length > 1 ? '' : 'hidden';
   const dotB = (k) =>
     `<button data-k="${k}" class="${k === cur ? 'on' : k < cur ? 'done' : ''}" title="step ${k + 1}"></button>`;
-  if (steps[0].chapter) {
-    const groups = [];
-    steps.forEach((st, k) => {
-      const g = groups[groups.length - 1];
-      if (!g || g.name !== st.chapter) groups.push({ name: st.chapter, ks: [k] });
-      else g.ks.push(k);
-    });
-    $('dots').innerHTML = groups
-      .map(
-        (g) =>
-          `<span class="chap${g.ks.includes(cur) ? ' cur' : ''}"><span class="chap-dots">${g.ks.map(dotB).join('')}</span><span class="chap-name">${g.name}</span></span>`,
-      )
-      .join('');
-    $('kick').textContent = `Chapter ${s.chapterNo} of ${s.chapters} · ${s.chapter}`;
-  } else {
-    $('dots').innerHTML = steps.length > 1 ? steps.map((_, k) => dotB(k)).join('') : '';
-    $('kick').textContent = '';
-  }
+  $('dots').innerHTML = steps.length > 1 ? steps.map((_, k) => dotB(k)).join('') : '';
   document.querySelectorAll('#dots button').forEach((b) => {
     b.onclick = () => goTo(sec, +b.dataset.k, true);
   });

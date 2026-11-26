@@ -38,15 +38,9 @@
   .ctl input[type=range] { width:180px; accent-color:#58C4DD; }
   .ctl .val { display:inline-block; min-width:48px; text-align:left; color:#fff; }
   .ctl select { font-family:inherit; font-size:15px; background:#0e0e0e; color:#eee; border:1px solid #333; border-radius:4px; padding:4px 8px; }
-  #kick { color:#58C4DD; font-size:13px; letter-spacing:1.5px; text-transform:uppercase; min-height:16px; }
-  #dots .chap { display:inline-flex; flex-direction:column; align-items:center; gap:4px; margin-left:14px; }
-  #dots .chap-dots { display:flex; gap:6px; }
-  #dots .chap-name { font-size:11px; color:#555; white-space:nowrap; }
-  #dots .chap.cur .chap-name { color:#bbb; }
   #count { color:#555; font-size:14px; margin-left:auto; }
   #cap { font-size:25px; margin:3px 0 2px; color:#fff; }
   #sub { font-size:17px; color:var(--mute); }
-  #ans { display:inline-block; margin-top:8px; font-size:17px; color:var(--green); border:1px solid #2e4a22; background:#0b1408; border-radius:3px; padding:3px 12px; }
   .bar { display:flex; align-items:center; gap:10px; margin-top:12px; }
   button { font-family:inherit; font-size:16px; color:#eee; background:#0e0e0e; border:1px solid #333; border-radius:4px; padding:6px 15px; cursor:pointer; }
   button:hover:not(:disabled) { border-color:var(--blue); color:var(--blue); }
@@ -72,10 +66,8 @@
   <nav id="tabs"></nav>
   <div id="stage"><img id="snap" alt=""><div id="overlay"><div id="hud"></div></div></div>
   <div id="capbox">
-    <div id="kick"></div>
         <div id="cap"></div>
     <div id="sub"></div>
-    <div id="ans"></div>
     <div id="ctl"></div>
   </div>
   <div class="bar">
