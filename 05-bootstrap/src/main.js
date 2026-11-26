@@ -41,7 +41,6 @@ const fx = (x, k = 2) => {
 };
 const f1 = (x) => fx(x, 1),
   f2 = (x) => fx(x, 2);
-const par = (s) => (String(s).startsWith('-') ? `(${s})` : String(s));
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -235,13 +234,6 @@ const keep = (...ms) => {
   S.work.push(...ms.flat(Infinity).filter(Boolean));
   return ms.length === 1 ? ms[0] : ms;
 };
-async function cleanSlate() {
-  if (!FAST) {
-    await freeze();
-  }
-  resetState();
-  if (!FAST) thaw(400);
-}
 // dynamic objects of a playground: removed and redrawn on every change
 function dynSet(objs) {
   (S.dyn || []).forEach((m) => scene.remove(m));
@@ -301,11 +293,24 @@ function resamples(n, nB, seed, ok = () => true) {
   }
   return out;
 }
-// 95% CI: with k = 2.5% of B, from the k-th smallest to the k-th largest estimate
+// Percentiles as np.percentile computes them: counting from 1, the q-th quantile of the sorted values sits at
+// position 1 + q (B - 1). That falls between the i-th and (i+1)-th values; go the fraction f of the way between them.
+const r3 = (v) => Math.round(v * 1000) / 1000;
+const f3 = (x) => fx(x, 3);
+function pctOf(s, q) {
+  const pos = r3(1 + q * (s.length - 1)),
+    i = Math.floor(pos),
+    f = r3(pos - i);
+  const a = s[i - 1],
+    b = s[Math.min(i, s.length - 1)];
+  return { q, pos, i, f, a, b, v: r2(a + f * (b - a)) };
+}
+// 95% CI: from the 2.5th to the 97.5th percentile of the bootstrap estimates
 function ciOf(vals) {
   const s = [...vals].sort((a, b) => a - b),
-    k = Math.max(1, Math.ceil(0.025 * s.length - 1e-9));
-  return { s, k, lo: s[k - 1], hi: s[s.length - k] };
+    L = pctOf(s, 0.025),
+    H = pctOf(s, 0.975);
+  return { s, L, H, lo: L.v, hi: H.v };
 }
 
 // ════════════════════════════ plot helpers ════════════════════════════
@@ -348,27 +353,101 @@ function bars(H, vals, col = C.blue) {
 }
 // the B counter above a histogram: B = n
 const counter = (n, x, y) => row(['B', '=', { t: String(n), k: 'n' }], x, y, { size: 19 });
-// a strip of sorted values around both cuts; the cut values are gold
+// the two positions in the sorted list: 1 + 0.025 (B - 1) and 1 + 0.975 (B - 1)
+const posRow = (ci, x, y, o = {}) =>
+  row(
+    [
+      '\\text{positions: } 1 + 0.025',
+      '\\times',
+      '(',
+      { t: String(ci.s.length), k: 'n1' },
+      '- 1)',
+      '=',
+      { t: f3(ci.L.pos), k: 'p1', c: C.gold },
+      ',\\quad 1 + 0.975',
+      '\\times',
+      '(',
+      { t: String(ci.s.length), k: 'n2' },
+      '- 1)',
+      '=',
+      { t: f3(ci.H.pos), k: 'p2', c: C.gold },
+    ],
+    x,
+    y,
+    { size: 18, ...o },
+  );
+// the sorted values on either side of the two positions
 async function sortedStrip(ci, fmt, x0, y, dx, nm) {
-  const ranks = [ci.k - 1, ci.k, ci.k + 1, 0, B - ci.k, B - ci.k + 1, B - ci.k + 2];
   const o = [tex(`\\text{sorted } ${nm}\\text{:}`, [x0, y, 0], { size: 18, color: '#cfcfcf' })];
   await o[0].waitForRender();
   o[0].moveTo([x0 - o[0].getWidth() / 2 - 0.75, y, 0]);
-  const cut = {};
-  ranks.forEach((rk, j) => {
+  const cards = {};
+  [[ci.L.i, 'la'], [ci.L.i + 1, 'lb'], [0], [ci.H.i, 'ha'], [ci.H.i + 1, 'hb']].forEach(([rk, key], j) => {
     const x = x0 + j * dx;
     if (!rk) return o.push(tex('\\cdots', [x, y, 0], { size: 20, color: C.grey }));
-    const gold = rk === ci.k || rk === B - ci.k + 1;
     const c = card(fmt(ci.s[rk - 1]), x, y, { w: dx - 0.12, h: 0.46, size: 18 });
-    if (gold) (c.box.setColor(C.gold), c.t.setColor(C.gold));
-    o.push(c.box, c.t, tex(`\\#${rk}`, [x, y + 0.42, 0], { size: 15, color: gold ? C.gold : C.grey }));
-    if (gold) cut[rk === ci.k ? 'lo' : 'hi'] = c.t;
+    o.push(c.box, c.t, tex(`\\#${rk}`, [x, y + 0.42, 0], { size: 15, color: C.grey }));
+    cards[key] = c.t;
   });
-  return { o, cut };
+  return { o, cards };
 }
+// one end of the CI: a + f (b - a), where a and b are the sorted values around its position
+async function interpRow(P, fmt, cards, side, x, y, o = {}) {
+  const A = fmt(P.a),
+    a2 = { t: A, k: 'a2' };
+  const r = await row(
+    [
+      side === 'l' ? '\\text{lower}' : '\\text{upper}',
+      '=',
+      { t: A, k: 'a' },
+      '+',
+      { t: f3(P.f), c: C.gold },
+      '\\times',
+      '(',
+      { t: fmt(P.b), k: 'b' },
+      '-',
+      ...(P.a < 0 ? ['(', a2, ')'] : [a2]),
+      ')',
+      '=',
+      { t: f2(P.v), k: 'v', c: C.gold },
+    ],
+    x,
+    y,
+    { size: 18, ...o },
+  );
+  await fillRow(r, { a: cards[side + 'a'], a2: cards[side + 'a'], b: cards[side + 'b'] }, { last: ['v'] });
+  return r;
+}
+// position row, strip and both ends; L = {pos: [x, y], strip: [x0, y, dx], lo: [x, y], hi: [x, y]}
+async function ciWork(ci, fmt, nm, L, n = null, o = {}) {
+  const ms = [];
+  if (L.pos) {
+    const pr = await posRow(ci, ...L.pos, o);
+    await fillRow(pr, n ? { n1: n, n2: n } : {}, { last: ['p1', 'p2'] });
+    ms.push(pr);
+  }
+  const st = await sortedStrip(ci, fmt, ...L.strip, nm);
+  if (L.label) st.o[0].moveTo([L.label[0] + st.o[0].getWidth() / 2, L.label[1], 0]);
+  await play(st.o.map((m) => fadeIn(m, 0.5)));
+  const lo = await interpRow(ci.L, fmt, st.cards, 'l', ...L.lo, o);
+  const hi = await interpRow(ci.H, fmt, st.cards, 'h', ...L.hi, o);
+  ms.push(st.o, lo, hi);
+  keep(ms);
+  return { ms, lo: lo.byKey('v'), hi: hi.byKey('v') };
+}
+// [lo, hi], with the two ends flying in from the work rows
+const ciPieces = (lhs, ci) => [
+  lhs,
+  '=',
+  '[',
+  { t: f2(ci.lo), k: 'lo', c: C.gold },
+  ',',
+  { t: f2(ci.hi), k: 'hi', c: C.gold },
+  ']',
+];
 // cut lines at the CI ends; bars outside go dim
 async function cutHist(H, ci, barsMs, s = 1) {
-  const cl = [ci.lo - H.bw / 2, ci.hi + H.bw / 2].map((v) =>
+  const cl = [ci.lo, ci.hi].map((v) =>
     dline([H.X(v), H.base, 0], [H.X(v), H.base + H.top + 0.15, 0], C.gold, 2.5, 0.1),
   );
   keep(cl);
@@ -534,8 +613,8 @@ const resample = [
   {
     cap: 'Step 3. Compute the same statistic on the resample: its mean $\\hat\\theta^{(1)}$. It drops into a histogram.',
     run: async () => {
-      const ttl = keep(ptitle('\\text{Bootstrap estimates } \\hat\\theta^{(b)}', H1.X(24), H1.base + H1.top + 0.45));
-      await play(fadeIn(ttl, 0.4));
+      S.hTtl = keep(ptitle('\\text{Bootstrap estimates } \\hat\\theta^{(b)}', H1.X(24), H1.base + H1.top + 0.45));
+      await play(fadeIn(S.hTtl, 0.4));
       await resampleMean(true);
     },
   },
@@ -581,45 +660,30 @@ const resample = [
   },
   {
     cap: 'Step 5. The spread of the histogram shows how uncertain $\\hat\\theta$ is. Cut off 2.5% at each end: the middle 95% is an approximate 95% confidence interval for $\\theta$.',
-    sub: `Sort the ${B} means. 2.5% of ${B} is 25, so the cuts are at the 25th smallest (#25) and the 25th largest (#${B - CI1.k + 1}).`,
+    sub: `Sort the ${B} means. As in np.percentile, the 2.5th percentile sits at position $1 + 0.025 \\times (B - 1)$ of the sorted list, between two values, and the 97.5th at $1 + 0.975 \\times (B - 1)$.`,
     run: async () => {
-      const kr = keep(
-        await row(
-          ['k', '=', '0.025', '\\times', { t: String(B), k: 'n' }, '=', { t: String(CI1.k), k: 'k', c: C.gold }],
-          2.2,
-          Y1.res + 0.6,
-          { size: 19 },
-        ),
+      const w = await ciWork(
+        CI1,
+        f1,
+        '\\hat\\theta^{(b)}',
+        { pos: [-6.6, 1.4], strip: [-2.5, 0.6, 1.25], lo: [-6.6, -0.15], hi: [0.6, -0.15] },
+        S.cnt.byKey('n'),
       );
-      await fillRow(kr, { n: S.cnt.byKey('n') }, { last: ['k'] });
-      const st = await sortedStrip(CI1, f1, -3.6, Y1.res - 0.15, 1.25, '\\hat\\theta^{(b)}');
-      keep(st.o);
-      await play(st.o.map((m) => fadeIn(m, 0.5)));
       const r = keep(
-        await row(
-          [
-            '95\\%\\ \\text{CI}',
-            '=',
-            '[',
-            { t: f1(CI1.lo), k: 'lo', c: C.gold },
-            ',',
-            { t: f1(CI1.hi), k: 'hi', c: C.gold },
-            ']',
-          ],
-          H1.X(24),
-          H1.base + H1.top + 0.45,
-          { size: 20, align: 'center' },
-        ),
+        await row(ciPieces('95\\%\\ \\text{CI}', CI1), H1.X(24), H1.base + H1.top + 0.45, {
+          size: 20,
+          align: 'center',
+        }),
       );
-      await drop(S.work.filter((m) => m.getLatex && m.getLatex().includes('Bootstrap estimates')));
-      await fillRow(r, st.cut);
+      await drop([S.hTtl]);
+      await fillRow(r, { lo: w.lo, hi: w.hi });
       await cutHist(H1, CI1, S.bars);
     },
   },
   {
     fresh: true,
     cap: 'Why with replacement? Drawing $n = 10$ cards out of 10 without replacement just shuffles them.',
-    sub: 'Every such “resample” has the same mean, 23.7. The histogram is a single spike, so it tells us nothing about uncertainty.',
+    sub: `Every such “resample” has the same mean, ${f1(TH)}. The histogram is a single spike, so it tells us nothing about uncertainty.`,
     run: async () => {
       resetState();
       await origCards();
@@ -857,8 +921,12 @@ async function drawRows(b, slow) {
   S.pts.forEach((d, i) => {
     if (!cnt[i]) an.push(recolor(d, C.dim, 0.4 * s));
     if (cnt[i] > 1) {
-      const p = d.getCenter();
-      const bd = keep(tex(`\\times ${cnt[i]}`, [p[0] + 0.3, p[1] + 0.18, 0], { size: 15, color: C.gold }));
+      // centred above its own point, or to its right when a nearby point already has a count above
+      const p = d.getCenter(),
+        near = badges.some((m) => Math.abs(m.getCenter()[0] - p[0]) < 0.45 && Math.abs(m.getCenter()[1] - p[1]) < 0.5);
+      const bd = keep(
+        tex(`\\times ${cnt[i]}`, near ? [p[0] + 0.32, p[1], 0] : [p[0], p[1] + 0.27, 0], { size: 15, color: C.gold }),
+      );
       badges.push(bd);
       an.push(fadeIn(bd, 0.4 * s), recolor(d, C.gold, 0.4 * s));
     }
@@ -995,38 +1063,18 @@ const slope = [
   },
   {
     cap: 'The 95% confidence interval for $\\theta_1$: cut 2.5% off each end of the sorted slopes.',
-    sub: `2.5% of ${B} is 25: the 25th smallest and the 25th largest (#${B - CI2.k + 1}) slope.`,
+    sub: 'The 2.5th and 97.5th percentiles, as np.percentile computes them: each falls between two sorted slopes.',
     run: async () => {
-      const kr = keep(
-        await row(
-          ['k', '=', '0.025', '\\times', { t: String(B), k: 'n' }, '=', { t: String(CI2.k), k: 'k', c: C.gold }],
-          RX,
-          3.3,
-          { size: 19 },
-        ),
+      const w = await ciWork(
+        CI2,
+        f2,
+        '\\hat\\theta_1',
+        { pos: [RX, 3.3], strip: [1.0, 2.25, 1.05], label: [RX, 2.85], lo: [RX, 1.6], hi: [RX, 1.1] },
+        S.cnt.byKey('n'),
+        { size: 17, maxW: 7.4 },
       );
-      await fillRow(kr, { n: S.cnt.byKey('n') }, { last: ['k'] });
-      const st = await sortedStrip(CI2, f2, 0.9, 2.25, 0.85, '\\hat\\theta_1');
-      st.o[0].moveTo([RX + st.o[0].getWidth() / 2, 2.85, 0]);
-      keep(st.o);
-      await play(st.o.map((m) => fadeIn(m, 0.5)));
-      const r = keep(
-        await row(
-          [
-            '95\\%\\ \\text{CI for } \\theta_1',
-            '=',
-            '[',
-            { t: f2(CI2.lo), k: 'lo', c: C.gold },
-            ',',
-            { t: f2(CI2.hi), k: 'hi', c: C.gold },
-            ']',
-          ],
-          RX,
-          1.3,
-          { size: 20 },
-        ),
-      );
-      await fillRow(r, st.cut);
+      const r = keep(await row(ciPieces('95\\%\\ \\text{CI for } \\theta_1', CI2), RX, 0.5, { size: 20 }));
+      await fillRow(r, { lo: w.lo, hi: w.hi });
       await cutHist(H2, CI2, S.bars);
       S.ci = r;
     },
@@ -1043,18 +1091,18 @@ const slope = [
       const r = keep(
         await row(
           [
-            { t: '0', c: C.red },
-            '\\notin',
             '[',
             { t: f2(CI2.lo), k: 'lo', c: C.gold },
             ',',
             { t: f2(CI2.hi), k: 'hi', c: C.gold },
             ']',
+            '\\text{ does not contain }',
+            { t: '0', c: C.red },
             '\\Rightarrow',
             '\\text{reject } H_0',
           ],
           RX,
-          0.6,
+          -0.1,
           { size: 20 },
         ),
       );
@@ -1107,16 +1155,6 @@ const FULL = fullFit(ALL3),
 const RS3 = resamples(N3, B, 410).map((idx) => ({ idx, full: fullFit(idx), simple: simpleFit(idx) }));
 const CI3 = [1, 2].map((j) => ciOf(RS3.map((r) => r.full[j])));
 const CI3S = ciOf(RS3.map((r) => r.simple[1]));
-// sum of squared errors of the exact least-squares fit, rounded to 3 decimals
-function sse(cols) {
-  const t = ols(cols, EGG.y);
-  return (
-    Math.round(sum(EGG.y.map((y, i) => (y - t[0] - cols.reduce((s, c, j) => s + t[j + 1] * c[i], 0)) ** 2)) * 1000) /
-    1000
-  );
-}
-const SSE = { full: sse([EGG.x1, EGG.x2]), simple: sse([EGG.x1]) };
-const f3 = (x) => fx(x, 3);
 // feature plot, top left
 const FP = (a, b) => [-6.0 + (a - 7) * 1.25, 1.0 + (b - 30) * 0.32, 0];
 function featAxes() {
@@ -1162,21 +1200,39 @@ const H3 = {
   top: 1.3,
 };
 const LX = -6.8; // left edge of the rows on the left
-const thetaRow = (lhs, th, y, size = 18) =>
+const LSQ = '\\hat\\theta = (\\mathbb{X}^T\\mathbb{X})^{-1}\\mathbb{X}^T\\mathbb{Y}';
+const thetaRow = (lhs, th, y, col, size = 18) =>
   row(
     [
       lhs,
       '\\hat\\theta_0 =',
-      { t: f2(th[0]), k: 't0', c: C.blue },
+      { t: f2(th[0]), k: 't0', c: col },
       ',\\;\\hat\\theta_1 =',
-      { t: f2(th[1]), k: 't1', c: C.blue },
-      ...(th.length > 2 ? [',\\;\\hat\\theta_2 =', { t: f2(th[2]), k: 't2', c: C.blue }] : []),
+      { t: f2(th[1]), k: 't1', c: col },
+      ...(th.length > 2 ? [',\\;\\hat\\theta_2 =', { t: f2(th[2]), k: 't2', c: col }] : []),
     ],
     LX,
     y,
     { size },
   );
-// one resample of the eggs: its rows and its fit, and a dot in the plane
+// (theta1-hat, theta2-hat) written next to its dot in the plane, flown in from the fit's row
+async function coordLabel(th, col, src, s = 1) {
+  const p = PQ(th[1], th[2]);
+  const r = await row(
+    ['(', { t: f2(th[1]), k: 't1', c: col }, ',', { t: f2(th[2]), k: 't2', c: col }, ')'],
+    p[0] + 0.15,
+    p[1] + 0.28,
+    { size: 15 },
+  );
+  // left of the dot when the dot is left of the theta2-hat axis, so the label stays clear of the axis
+  if (th[1] < 0) {
+    const w = r[r.length - 1].getCenter()[0] + r[r.length - 1].getWidth() / 2 - (p[0] + 0.15);
+    r.forEach((m) => m.moveTo([m.getCenter()[0] - w - 0.3, m.getCenter()[1], 0]));
+  }
+  await fillRow(r, { t1: src.byKey('t1'), t2: src.byKey('t2') }, { s: 0.7 * s });
+  return r;
+}
+// one resample of the eggs: its rows, its refit, and a dot in the plane
 async function eggResample(b, slow) {
   const r = RS3[b],
     s = slow ? 1 : 0.35;
@@ -1189,11 +1245,40 @@ async function eggResample(b, slow) {
   const dup = new Set(r.idx.filter((i, j) => r.idx.indexOf(i) !== j));
   rr.slice(1).forEach((m, j) => dup.has(r.idx[j]) && m.setColor(C.gold));
   await play(rr.map((m) => fadeIn(m, 0.4 * s)));
-  const fr = keep(await thetaRow(`\\text{refit:}\\;`, r.full, -1.45));
+  const fr = keep(await thetaRow(`\\text{refit:}\\;`, r.full, -1.45, C.blue));
   await play(fr.map((m) => fadeIn(m, 0.4 * s)));
   const d = keep(dot(PQ(r.full[1], r.full[2]), C.blue, 0.06));
-  await fly([], 0, [fadeIn(d, 0.4 * s), indicate(fr.byKey('t1')), indicate(fr.byKey('t2'))]);
-  return [rr, fr, d];
+  await play(fadeIn(d, 0.4 * s));
+  const lab = keep(await coordLabel(r.full, C.blue, fr, s));
+  return [rr, fr, lab];
+}
+// the squared errors (y_i - y-hat_i)^2 of the exact least-squares fit on our sample, each rounded to 4 decimals
+// (with 3, the rounding errors would make the full model's sum the larger one)
+const r4 = (v) => Math.round(v * 1e4) / 1e4;
+const f4 = (x) => fx(x, 4);
+function sqErrs(cols) {
+  const t = ols(cols, EGG.y);
+  return EGG.y.map((y, i) => r4((y - t[0] - cols.reduce((s, c, j) => s + t[j + 1] * c[i], 0)) ** 2));
+}
+const SQ = { full: sqErrs([EGG.x1, EGG.x2]), simple: sqErrs([EGG.x1]) };
+// the work area at the top left, used once the feature plot is gone
+const W3 = { pos: [LX, 3.3], strip: [-4.3, 2.45, 0.95], lo: [LX, 1.8], hi: [LX, 1.3] };
+const W3O = { size: 16, maxW: 6.9 };
+// the CI of one coefficient: work rows at the top left (S.w3), the result row at height y.
+// The position row is the same for every coefficient, so only the first call writes it.
+async function ciStep(ci, nm, y, lhs, contains, withPos = false) {
+  const w = await ciWork(ci, f2, nm, withPos ? W3 : { ...W3, pos: null }, null, W3O);
+  S.w3 = withPos ? w.ms.slice(1) : w.ms;
+  const r = keep(
+    await row(
+      [...ciPieces(lhs, ci), contains ? '\\text{ contains }' : '\\text{ does not contain }', { t: '0', c: C.red }],
+      LX,
+      y,
+      { size: 18 },
+    ),
+  );
+  await fillRow(r, { lo: w.lo, hi: w.hi });
+  return r;
 }
 const collinear = [
   {
@@ -1204,6 +1289,7 @@ const collinear = [
       resetState();
       const ax = keep(featAxes());
       const ps = keep(EGG.x1.map((a, i) => dot(FP(a, EGG.x2[i]), C.white, 0.06)));
+      S.feat = [ax, ps];
       await play(
         ax.map((m) => fadeIn(m, 0.4)),
         ps.map((m) => fadeIn(m, 0.6)),
@@ -1214,9 +1300,13 @@ const collinear = [
     cap: 'Fit the full model $\\hat y = \\theta_0 + \\theta_1 x_1 + \\theta_2 x_2$ by least squares on our sample, then bootstrap it: resample the 20 rows with replacement, refit, and plot the pair $(\\hat\\theta_1, \\hat\\theta_2)$.',
     sub: 'Gold: our sample’s estimate. Gold row numbers in the resample were drawn more than once.',
     run: async () => {
-      const m = keep(await row(['\\hat y = \\theta_0 + \\theta_1 x_1 + \\theta_2 x_2'], LX, 0.15, { size: 20 }));
-      const f = keep(await thetaRow('\\text{our sample:}\\;', FULL, -0.35));
-      f.slots().forEach((x) => x.setColor(C.gold));
+      const m = keep(
+        await row(['\\text{full: } \\hat y = \\theta_0 + \\theta_1 x_1 + \\theta_2 x_2', ',\\quad ' + LSQ], LX, 0.15, {
+          size: 18,
+          maxW: 6.9,
+        }),
+      );
+      const f = keep(await thetaRow('\\text{our sample:}\\;', FULL, -0.35, C.gold));
       const ax = keep(planeAxes());
       await play(
         m.map((x) => fadeIn(x, 0.4)),
@@ -1225,6 +1315,7 @@ const collinear = [
       await play(f.map((x) => fadeIn(x, 0.4)));
       S.est = keep(dot(PQ(FULL[1], FULL[2]), C.gold, 0.08));
       await play(fadeIn(S.est, 0.4));
+      S.estLab = keep(await coordLabel(FULL, C.gold, f));
       S.res = await eggResample(0, true);
     },
   },
@@ -1232,7 +1323,7 @@ const collinear = [
     cap: 'A few more resamples. The pairs don’t scatter in a round cloud: they line up along a diagonal.',
     run: async () => {
       for (let b = 1; b < 4; b++) {
-        await drop(S.res.slice(0, 2), 0.25);
+        await drop(S.res, 0.25);
         S.res = await eggResample(b, false);
       }
     },
@@ -1241,7 +1332,7 @@ const collinear = [
     cap: `All $B = ${B}$ resamples: a long, thin ridge. A large $\\hat\\theta_1$ comes with a small $\\hat\\theta_2$, and the other way around.`,
     sub: 'Since $x_2 \\approx 16 + 2x_1$, the fit can move weight between the two features ($\\theta_1 + 2\\theta_2$ stays about the same) and still predict about as well.',
     run: async () => {
-      await drop(S.res.slice(0, 2), 0.25);
+      await drop([S.res, S.estLab], 0.25);
       const ds = keep(RS3.slice(4).map((r) => dot(PQ(r.full[1], r.full[2]), C.blue, 0.03)));
       await play(ds.map((m) => fadeIn(m, 0.8)));
       scene.remove(S.est);
@@ -1249,167 +1340,189 @@ const collinear = [
     },
   },
   {
-    cap: 'Each coefficient’s 95% interval on its own (25th smallest to 25th largest of the 1000 values) contains 0. We can’t reject $\\theta_1 = 0$, or $\\theta_2 = 0$.',
-    sub: 'Not because the features don’t matter, but because the data can’t tell them apart. The slopes can’t be interpreted for inference.',
+    cap: 'The 95% interval for $\\theta_1$ alone, by the same percentiles as before. It contains 0.',
+    sub: 'The work goes where the feature plot was. The gold bar on the $\\hat\\theta_1$ axis is the interval.',
     run: async () => {
-      const an = [];
-      S.ciRows = [];
-      for (const [j, ci] of CI3.entries()) {
-        const band = keep(
-          j === 0
-            ? rect(
-                (PQ(ci.lo, 0)[0] + PQ(ci.hi, 0)[0]) / 2,
-                PQ(0, 0)[1],
-                PQ(ci.hi, 0)[0] - PQ(ci.lo, 0)[0],
-                0.14,
-                C.gold,
-                0.55,
-              )
-            : rect(
-                PQ(0, 0)[0],
-                (PQ(0, ci.lo)[1] + PQ(0, ci.hi)[1]) / 2,
-                0.14,
-                PQ(0, ci.hi)[1] - PQ(0, ci.lo)[1],
-                C.gold,
-                0.55,
-              ),
-        );
-        const r = keep(
-          await row(
-            [
-              `95\\%\\ \\text{CI for } \\theta_${j + 1}`,
-              '=',
-              '[',
-              { t: f2(ci.lo), k: 'lo', c: C.gold },
-              ',',
-              { t: f2(ci.hi), k: 'hi', c: C.gold },
-              ']',
-              '\\ni',
-              '0',
-            ],
-            LX,
-            -1.05 - j * 0.5,
-            { size: 19 },
-          ),
-        );
-        an.push(
-          fadeIn(band, 0.5),
-          r.map((m) => fadeIn(m, 0.5)),
-        );
-        S.ciRows.push(r);
-      }
-      await play(an);
+      await drop(S.feat, 0.3);
+      await ciStep(CI3[0], '\\hat\\theta_1', -1.0, '95\\%\\ \\text{CI for } \\theta_1', true, true);
+      const ci = CI3[0];
+      const band = keep(
+        rect(
+          (PQ(ci.lo, 0)[0] + PQ(ci.hi, 0)[0]) / 2,
+          PQ(0, 0)[1],
+          PQ(ci.hi, 0)[0] - PQ(ci.lo, 0)[0],
+          0.14,
+          C.gold,
+          0.55,
+        ),
+      );
+      await play(fadeIn(band, 0.5));
     },
   },
   {
-    cap: 'Now drop $x_2$: the simple model $\\hat y = \\theta_0 + \\theta_1 x_1$. Bootstrap it the same way. Its $\\hat\\theta_1$ barely moves, and the interval excludes 0: reject $\\theta_1 = 0$.',
-    sub: 'Same 1000 resamples, refit without $x_2$. Note the axis: this histogram is far narrower than the ridge.',
+    cap: 'The same for $\\theta_2$: its interval contains 0 too. On its own, we can’t reject $\\theta_1 = 0$, or $\\theta_2 = 0$.',
+    sub: 'Not because the features don’t matter, but because the data can’t tell them apart. The slopes can’t be interpreted for inference.',
     run: async () => {
-      const m = keep(await row(['\\text{simple: } \\hat y = \\theta_0 + \\theta_1 x_1'], LX, -2.2, { size: 19 }));
-      const f = keep(await thetaRow('\\text{our sample:}\\;', SIMPLE, -2.65));
-      f.slots().forEach((x) => x.setColor(C.gold));
-      const ax = keep(histAxis(H3));
+      await drop(S.w3, 0.3);
+      await ciStep(CI3[1], '\\hat\\theta_2', -1.5, '95\\%\\ \\text{CI for } \\theta_2', true);
+      const ci = CI3[1];
+      const band = keep(
+        rect(
+          PQ(0, 0)[0],
+          (PQ(0, ci.lo)[1] + PQ(0, ci.hi)[1]) / 2,
+          0.14,
+          PQ(0, ci.hi)[1] - PQ(0, ci.lo)[1],
+          C.gold,
+          0.55,
+        ),
+      );
+      await play(fadeIn(band, 0.5));
+    },
+  },
+  {
+    cap: 'Now drop $x_2$: the simple model $\\hat y = \\theta_0 + \\theta_1 x_1$. Bootstrap it with the same 1000 resamples. Its $\\hat\\theta_1$ barely varies from resample to resample.',
+    sub: 'Compare the axes: this histogram spans about 0.4, while the full model’s $\\hat\\theta_1$ ridge spans about 8.',
+    run: async () => {
+      await drop(S.w3, 0.3);
+      const m = keep(
+        await row(['\\text{simple: } \\hat y = \\theta_0 + \\theta_1 x_1', ',\\quad ' + LSQ], LX, -2.15, {
+          size: 18,
+          maxW: 6.9,
+        }),
+      );
+      const f = keep(await thetaRow('\\text{our sample:}\\;', SIMPLE, -2.6, C.gold));
+      const ax = keep([
+        ...histAxis(H3),
+        ptitle('\\text{Simple model: bootstrap } \\hat\\theta_1', H3.X(0.4), H3.base + H3.top + 0.45),
+      ]);
       await play(
         m.map((x) => fadeIn(x, 0.4)),
         f.map((x) => fadeIn(x, 0.4)),
         ax.map((x) => fadeIn(x, 0.4)),
       );
-      const bs = keep(
+      S.sbars = keep(
         bars(
           H3,
           RS3.map((r) => r.simple[1]),
         ),
       );
-      await play(bs.map((x) => grow(x, [0, -1, 0], 0.6)));
+      await play(S.sbars.map((x) => grow(x, [0, -1, 0], 0.6)));
+      const tk = keep(line([H3.X(SIMPLE[1]), H3.base - 0.1, 0], [H3.X(SIMPLE[1]), H3.base + 0.1, 0], C.gold, 5));
       const z = keep(dline([H3.X(0), H3.base, 0], [H3.X(0), H3.base + H3.top + 0.15, 0], C.red, 2.5, 0.1));
-      await play(create(z, 0.4));
-      const r = keep(
-        await row(
-          [
-            '95\\%\\ \\text{CI for } \\theta_1',
-            '=',
-            '[',
-            { t: f2(CI3S.lo), k: 'lo', c: C.gold },
-            ',',
-            { t: f2(CI3S.hi), k: 'hi', c: C.gold },
-            ']',
-            '\\not\\ni',
-            { t: '0', c: C.red },
-          ],
-          LX,
-          -3.15,
-          { size: 19 },
-        ),
-      );
-      await play(r.map((x) => fadeIn(x, 0.5)));
-      await cutHist(H3, CI3S, bs);
+      await play(create(tk, 0.3), create(z, 0.4));
     },
   },
   {
-    cap: 'Dropping $x_2$ barely changes the prediction error on our sample. The full model predicts about as well, but the simple model is the one we can use for inference.',
-    sub: '$\\mathrm{RMSE} = \\sqrt{\\tfrac{1}{n}\\sum_i (y_i - \\hat y_i)^2}$, with $n = 20$.',
+    cap: 'The simple model’s 95% interval for $\\theta_1$ does not contain 0, so we reject $\\theta_1 = 0$ at the 5% level.',
     run: async () => {
-      await drop(S.ciRows, 0.3);
-      const rows = [];
-      for (const [j, [nm, v]] of [
-        ['full', SSE.full],
-        ['simple', SSE.simple],
-      ].entries()) {
-        const rm = Math.sqrt(v / N3);
-        const r = keep(
+      const r = await ciStep(CI3S, '\\hat\\theta_1', -3.1, '95\\%\\ \\text{CI for } \\theta_1', false);
+      await cutHist(H3, CI3S, S.sbars);
+      await play(indicate(r[r.length - 1], C.red));
+    },
+  },
+  {
+    fresh: true,
+    cap: 'Prediction error on our sample: dropping $x_2$ barely changes it. The full model predicts about as well, but only the simple model’s slope can be used for inference.',
+    sub: '$\\mathrm{RMSE} = \\sqrt{\\mathrm{SSE}/n}$ with $\\mathrm{SSE} = \\sum_i (y_i - \\hat y_i)^2$ and $n = 20$. Each $\\hat y_i$ uses the unrounded least-squares $\\hat\\theta$.',
+    run: async () => {
+      resetState();
+      const ttl = keep(ptitle('\\text{Squared errors } (y_i - \\hat y_i)^2 \\text{ on our 20 eggs}', 0, 3.55));
+      await play(fadeIn(ttl, 0.4));
+      const terms = (e, k0) => e.flatMap((v, j) => [...(j ? ['+'] : []), { t: f4(v), c: C.purple, k: 'e' + (k0 + j) }]);
+      const rms = [];
+      for (const [j, nm] of ['full', 'simple'].entries()) {
+        const e = SQ[nm],
+          sse = r4(sum(e)),
+          rm = Math.sqrt(sse / N3),
+          y = 2.85 - j * 2.75;
+        const r1_ = keep(
+          await row([`\\text{${nm} model: SSE}`, '=', ...terms(e.slice(0, 10), 0)], LX, y, { size: 17, maxW: 13.4 }),
+        );
+        const r2_ = keep(
+          await row(['+', ...terms(e.slice(10), 10), '=', { t: f4(sse), k: 's', c: C.purple }], LX + 1.2, y - 0.5, {
+            size: 17,
+            maxW: 12.2,
+          }),
+        );
+        await fillRow(r1_, {}, { s: 0.4 });
+        await fillRow(r2_, {}, { last: ['s'] });
+        const r3_ = keep(
           await row(
             [
-              `\\text{${nm}:}\\;\\textstyle\\sum_i (y_i - \\hat y_i)^2`,
+              '\\mathrm{RMSE}',
               '=',
-              { t: f3(v), k: 's', c: C.purple },
-              ',\\quad\\mathrm{RMSE}',
+              '\\sqrt{\\mathrm{SSE}/n}',
               '=',
-              { t: `\\sqrt{${f3(v)} / 20}`, k: 'q', c: C.purple },
+              { t: `\\sqrt{${f4(sse)} / 20}`, c: C.purple },
               '=',
-              { t: f3(rm), k: 'r', c: C.teal },
+              { t: f4(rm), k: 'r', c: C.teal },
             ],
-            LX,
-            -1.05 - j * 0.55,
-            { size: 19, maxW: 6.9 },
+            LX + 1.2,
+            y - 1.1,
+            { size: 18 },
           ),
         );
-        await fillRow(r, {}, { last: ['s', 'q', 'r'] });
-        rows.push(r);
+        await fillRow(r3_, {}, { last: ['r'] });
+        rms.push(r3_.byKey('r'));
       }
-      await play(rows.map((r) => indicate(r.byKey('r'), C.teal)));
+      const cmp = keep(
+        await row(
+          [
+            '\\text{RMSE: full}',
+            { t: f4(Math.sqrt(r4(sum(SQ.full)) / N3)), k: 'a', c: C.teal },
+            '\\quad\\text{vs simple}',
+            { t: f4(Math.sqrt(r4(sum(SQ.simple)) / N3)), k: 'b', c: C.teal },
+          ],
+          0,
+          -3.2,
+          { size: 21, align: 'center' },
+        ),
+      );
+      await fillRow(cmp, { a: rms[0], b: rms[1] });
     },
   },
 ];
 
 // ════════════════════════════ Playground: bootstrap ════════════════════════════
 const HP = { ...H1, base: -3.25, top: 2.3, unit: 0.15 };
+const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+// one end of the CI, as the HUD shows it: position, the two sorted values around it, and the value between them
+function pctHtml(nm, P, n) {
+  const g = (s) => hc(C.gold, s),
+    t = (v) => hc(C.teal, f1(v));
+  const pos = `${nm}: position $1 + ${f3(P.q)} \\times ($${g(n)}$ - 1) =$ ${g(f3(P.pos))}`;
+  if (P.i >= n) return `${pos} → the ${ord(P.i)} smallest $=$ ${t(P.a)}`;
+  return `${pos} → between the ${ord(P.i)} and ${ord(P.i + 1)} smallest: ${t(P.a)} $+$ ${g(f3(P.f))} $\\times ($${t(P.b)} $-$ ${t(P.a)}$) =$ ${g(f2(P.v))}`;
+}
 function pgRedraw() {
   const p = S.pg,
     o = [];
   const tk = line([HP.X(TH), HP.base - 0.1, 0], [HP.X(TH), HP.base + 0.1, 0], C.gold, 5);
   const rows = [];
   if (p.ms.length) {
-    const ci = ciOf(p.ms);
+    const ci = ciOf(p.ms),
+      n = p.ms.length;
     o.push(...bars(HP, p.ms).map((b) => (b._v < ci.lo - 1e-9 || b._v > ci.hi + 1e-9 ? (b.setColor(C.dim), b) : b)));
-    for (const v of [ci.lo - HP.bw / 2, ci.hi + HP.bw / 2])
+    for (const v of [ci.lo, ci.hi])
       o.push(dline([HP.X(v), HP.base, 0], [HP.X(v), HP.base + HP.top + 0.15, 0], C.gold, 2.5, 0.1));
     const last = p.last.map((i) => CARS[i]),
-      m = p.ms[p.ms.length - 1];
+      m = p.ms[n - 1];
+    const L = { x: -6.6, size: 15 };
     rows.push(
       {
-        x: -6.6,
-        y: 1.75,
-        size: 16,
-        html: `last resample: $\\hat\\theta^{(${p.ms.length})} = \\frac{1}{10}($${hc(C.white, last.join(' + '))}$) =$ ${hc(C.blue, f1(m))}`,
+        ...L,
+        y: 1.85,
+        html: `last resample: $\\hat\\theta^{(${n})} = \\frac{1}{10}($${last.map((v) => hc(C.teal, v)).join(' $+$ ')}$) =$ ${hc(C.blue, f1(m))}`,
       },
+      { ...L, y: 1.35, html: pctHtml('lower', ci.L, n) },
+      { ...L, y: 0.9, html: pctHtml('upper', ci.H, n) },
       {
-        x: -6.6,
-        y: 1.15,
-        size: 16,
-        html: `$B =$ ${hc(C.white, p.ms.length)}, &nbsp; $k = \\lceil 0.025 \\times B \\rceil =$ ${hc(C.gold, ci.k)}, &nbsp; 95% CI = [${ci.k}th smallest, ${ci.k}th largest] = [${hc(C.gold, f1(ci.lo))}, ${hc(C.gold, f1(ci.hi))}]`,
+        ...L,
+        y: 0.4,
+        html: `95% CI $=$ [${hc(C.gold, f2(ci.lo))}, ${hc(C.gold, f2(ci.hi))}] &nbsp; from $B =$ ${hc(C.gold, n)} resamples`,
       },
     );
-  } else rows.push({ x: -6.6, y: 1.75, size: 16, html: 'No resamples yet. Press <b>Resample</b>.' });
+  } else rows.push({ x: -6.6, y: 1.85, size: 15, html: 'No resamples yet. Press <b>Resample</b>.' });
   rows.push({
     x: HP.X(TH),
     y: HP.base - 0.58,
