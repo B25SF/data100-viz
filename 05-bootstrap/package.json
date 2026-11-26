@@ -1,0 +1,15 @@
+{
+  "name": "data100-viz-bootstrap",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bootstrap resampling, confidence intervals and inference, step by step",
+  "scripts": {
+    "build": "bash ../tools/build-app.sh",
+    "serve": "python -m http.server 8765 -d dist"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "katex": "^0.19.1",
+    "manim-web": "^0.42.0"
+  }
+}
