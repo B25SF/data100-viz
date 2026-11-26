@@ -5,11 +5,11 @@ from where it was computed, so students can see where each value comes from.
 
 | Folder | Topic |
 |---|---|
-| `01-pca-clustering` | PCA, K-means, hierarchical clustering, silhouette (Disc 13) |
-| `02-logistic-regression` | Predictions, cross-entropy, decision boundary, confusion matrix, ROC |
-| `03-random-variables` | Random variables, expectation, variance, sums, Bernoulli & binomial, covariance |
-| `04-bias-variance` | Estimators, bias and variance: many fits, the decomposition, the tradeoff |
-| `05-bootstrap` | Bootstrap: resampling, confidence intervals, testing a slope, collinearity |
+| `01-random-variables` | Random variables, expectation, variance, sums, Bernoulli & binomial, covariance |
+| `02-bias-variance` | Estimators, bias and variance: many fits, the decomposition, the tradeoff |
+| `03-bootstrap` | Bootstrap: resampling, confidence intervals, testing a slope, collinearity |
+| `04-logistic-regression` | Predictions, cross-entropy, decision boundary, confusion matrix, ROC |
+| `05-pca-clustering` | PCA, K-means, hierarchical clustering, silhouette (Disc 13) |
 
 Built with [manim-web](https://github.com/maloyan/manim-web) and [KaTeX](https://katex.org), bundled with
 [esbuild](https://esbuild.github.io). Each topic is a static page with no backend.
@@ -26,7 +26,7 @@ python -m http.server 8765 -d site       # open http://localhost:8765/
 To work on one topic:
 
 ```bash
-cd 02-logistic-regression
+cd 04-logistic-regression
 npm ci          # first time only
 npm run build   # → dist/
 npm run serve   # → http://localhost:8765/
@@ -60,7 +60,7 @@ build-all.sh         builds everything → site/
 
 ## How `src/main.js` is organized
 
-All three topics follow the same order (01 is older and longer):
+All topics follow the same order (05 is older and longer):
 
 1. **Palette and math helpers**: `C` (colors), number formatters `fx` / `f2` / `f3`.
 2. **Animation helpers**: `play`, `fly`, `row`, `fillRow`, `tex`, …
@@ -70,7 +70,7 @@ All three topics follow the same order (01 is older and longer):
 3. **Steps**: objects `{cap, sub, run, fresh}`. `cap` is the caption (`$…$` for math), `run` is the async
    animation, and `fresh: true` marks a step the scene can be rebuilt from when jumping.
 4. **`SECTIONS`**: the tabs, `{id, name, group, steps}`, in the order shown. A step can also carry `chapter`;
-   01 uses this, through `withChapters`, to split the PCA walkthrough into chapters.
+   05 uses this, through `withChapters`, to split the PCA walkthrough into chapters.
 5. **Navigation**: `goTo`, `openSection`, `renderChrome`.
 
 Example step:
@@ -92,7 +92,8 @@ note that a standalone `p` gets rewritten to `\mathit{p}` (the italic p glyph re
 
 ## Adding a topic
 
-1. Copy `03-random-variables` to e.g. `04-bias-variance`. The number sets the order on the directory page.
+1. Copy `03-bootstrap` to e.g. `06-new-topic`. The number sets the order on the directory page, which follows the
+   course's lecture order.
 2. Change the title in `src/index.html` and `name` in `package.json`.
 3. Fill in `viz.json` (title and tabs). The `tabs` must match the `id`s in `SECTIONS`, and the build stops if one doesn't.
 4. Run `bash build-all.sh`.
@@ -104,7 +105,7 @@ and `__flyLog`, which the Python tools use:
 
 ```bash
 pip install playwright && playwright install chromium
-cd 02-logistic-regression && npm run serve     # keep this running
+cd 04-logistic-regression && npm run serve     # keep this running
 python tools/jump.py 0:0,2:5                   # screenshots → tools/shots/
 python tools/flycheck.py
 ```

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build one app into its dist/ folder.
-#   bash tools/build-app.sh 02-logistic-regression     (or, inside an app folder: npm run build)
+#   bash tools/build-app.sh 04-logistic-regression     (or, inside an app folder: npm run build)
 set -euo pipefail
 cd "${1:-.}"
 
