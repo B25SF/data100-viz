@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bias &amp; Variance, step by step · Data 100</title>
+<link rel="stylesheet" href="katex/katex.min.css">
+<style>
+  :root { --mute:#8a8a8a; --blue:#58C4DD; --yellow:#FFFF00; --green:#83C167; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:#000; color:#eee; }
+  body { font-family:KaTeX_Main, "Latin Modern Roman", "CMU Serif", Georgia, serif; }
+  .wrap { max-width:1180px; margin:0 auto; padding:14px 20px 24px; }
+  header { display:flex; align-items:baseline; gap:14px; margin-bottom:10px; }
+  header h1 { margin:0; font-weight:normal; font-size:24px; }
+  header h1 span { color:var(--blue); }
+  #stage { position:relative; width:100%; aspect-ratio:14/8; border-radius:4px; overflow:hidden; background:#000; touch-action:none; outline:1px solid #1a1a1a; }
+  #stage canvas { width:100% !important; height:100% !important; display:block; }
+  /* text over the canvas: laid out at full stage size, scaled by --fit (shared/stage-fit.js) */
+  #overlay { position:absolute; left:0; top:0; width:1140px; aspect-ratio:14/8; transform:scale(var(--fit, 1)); transform-origin:0 0; pointer-events:none; z-index:2; }
+  #capbox { min-height:96px; padding:14px 4px 4px; text-align:center; }
+  #capbox.in { animation:fade .45s ease; }
+  @keyframes fade { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+  #tabs { display:flex; gap:4px; margin-bottom:10px; flex-wrap:wrap; }
+  #tabs button { border:none; border-bottom:2px solid transparent; border-radius:0; background:none; color:#777; padding:6px 10px 7px; font-size:16px; }
+  #tabs button span { color:#444; margin-right:7px; font-size:14px; }
+  #tabs button.on { color:#fff; border-bottom-color:var(--blue); }
+  #tabs button.on span { color:var(--blue); }
+  #tabs button:hover { color:#ddd; border-bottom-color:#333; }
+  #snap { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; visibility:hidden; opacity:0; z-index:3; }
+  #tabs .grp { color:#555; font-size:12px; letter-spacing:1.5px; text-transform:uppercase; align-self:center; margin:0 2px 0 10px; }
+  #tabs .grp:first-child { margin-left:0; }
+  #hud { position:absolute; inset:0; pointer-events:none; z-index:2; }
+  #hud .hud-i { position:absolute; white-space:nowrap; color:#ddd; font-size:15px; }
+  .ctl input[type=checkbox] { accent-color:#58C4DD; width:16px; height:16px; }
+  .ctl { display:flex; gap:18px; justify-content:center; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:16px; color:#bbb; }
+  .ctl label { display:flex; align-items:center; gap:8px; }
+  .ctl input[type=range] { width:180px; accent-color:#58C4DD; }
+  .ctl .val { display:inline-block; min-width:48px; text-align:left; color:#fff; }
+  .ctl select { font-family:inherit; font-size:15px; background:#0e0e0e; color:#eee; border:1px solid #333; border-radius:4px; padding:4px 8px; }
+  #count { color:#555; font-size:14px; margin-left:auto; }
+  #cap { font-size:25px; margin:3px 0 2px; color:#fff; }
+  #sub { font-size:17px; color:var(--mute); }
+  .bar { display:flex; align-items:center; gap:10px; margin-top:12px; }
+  button { font-family:inherit; font-size:16px; color:#eee; background:#0e0e0e; border:1px solid #333; border-radius:4px; padding:6px 15px; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--blue); color:var(--blue); }
+  button:disabled { opacity:.3; cursor:default; }
+  #next { border-color:var(--blue); color:var(--blue); }
+  #dots { display:flex; gap:6px; flex-wrap:wrap; }
+  #dots button { width:12px; height:12px; padding:0; border-radius:50%; background:#222; border:none; }
+  #dots button.done { background:#3c6a7a; }
+  #dots button.on { background:var(--yellow); }
+  #dots button:hover { background:var(--blue); }
+  @media (max-width: 600px) {  /* phones: let the header and the step bar wrap, smaller caption */
+    header { flex-wrap:wrap; row-gap:2px; }
+    #cap { font-size:20px; }
+    #sub { font-size:15px; }
+    .bar { flex-wrap:wrap; }
+    #dots { flex-basis:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Bias &amp; Variance, <span>step by step</span></h1></header>
+  <nav id="tabs"></nav>
+  <div id="stage"><img id="snap" alt=""><div id="overlay"><div id="hud"></div></div></div>
+  <div id="capbox">
+        <div id="cap"></div>
+    <div id="sub"></div>
+    <div id="ctl"></div>
+  </div>
+  <div class="bar">
+    <button id="prev">←</button>
+    <button id="replay">↻ Replay</button>
+    <button id="next">Next →</button>
+    <span id="count"></span><div id="dots"></div>
+  </div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
