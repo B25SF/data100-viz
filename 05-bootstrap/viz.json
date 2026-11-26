@@ -1,0 +1,9 @@
+{
+  "title": "Bootstrap & Inference",
+  "tabs": [
+    { "id": "resample", "name": "Resampling", "group": "Step by step" },
+    { "id": "slope", "name": "Bootstrapping a slope", "group": "Step by step" },
+    { "id": "collinear", "name": "Collinearity", "group": "Step by step" },
+    { "id": "pg-bootstrap", "name": "Bootstrap", "group": "Playgrounds" }
+  ]
+}
