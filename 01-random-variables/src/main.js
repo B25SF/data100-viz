@@ -297,7 +297,7 @@ const BAR_H = 4.0; // world units per probability 1
 const rv = [
   {
     fresh: true,
-    cap: 'A random variable assigns a number to each outcome of a random event. In this example from the course notes, we toss one coin and call the random variable $X$.',
+    cap: 'A random variable assigns a number to each outcome of a random event. We toss one coin and call the random variable $X$.',
     run: async () => {
       resetState();
       const ttl = keep([ptitle('\\text{Outcomes}', -5.2, 3.2), ptitle('\\text{Values of } X', -1.8, 3.2)]);
@@ -344,7 +344,7 @@ const rv = [
     },
   },
   {
-    cap: 'The distribution of $X$ lists each value $X$ can take and its probability. Each side of a fair coin has probability 1/2, so $X = 1$ and $X = 0$ each have probability 1/2. The probabilities add up to 1.',
+    cap: 'The distribution of $X$ lists each value $X$ can take and its probability. Each side of a fair coin has probability 1/2. The probabilities add up to 1.',
     run: async () => {
       const { outs, vals } = S.coin;
       const pl = keep(
@@ -413,7 +413,7 @@ const rv = [
     },
   },
   {
-    cap: 'There are 10 possible groups of 3. For each group, $Y$ counts the blue names. This rule from groups to numbers is the random variable $Y$.',
+    cap: 'For each of the 10 possible groups, $Y$ counts the blue names. This rule from groups to numbers is the random variable $Y$.',
     run: async () => {
       const hdr = keep([
         tex('\\text{group of 3}', [GX.name + 1.3, 3.55, 0], { size: 22, color: C.grey }),
@@ -633,7 +633,7 @@ const ETERM = ['0.3', '0.8', '2.4', '2.4']; // x · P(X = x)
 const expectation = [
   {
     fresh: true,
-    cap: 'This example is from the course notes. $X$ is 3, 4, 6 or 8, with these probabilities.',
+    cap: '$X$ is a random variable with this distribution.',
     run: async () => {
       resetState();
       const x0 = -6.6,
@@ -722,7 +722,7 @@ const expectation = [
     },
   },
   {
-    cap: '$\\mathbb{E}[X]$ is a fixed number. It need not be a possible value of $X$. Here $X$ is always 3, 4, 6 or 8, and $\\mathbb{E}[X] = 5.9$.',
+    cap: '$\\mathbb{E}[X]$ is a fixed number. It need not be a possible value of $X$. Here $\\mathbb{E}[X] = 5.9$.',
     sub: 'The coin from the first tab is the same. $X$ is 0 or 1, and $\\mathbb{E}[X] = 1/2$.',
     run: async () => {
       await play(EK.map((k) => indicate(S.xd.vlab[k], C.yellow)));
@@ -760,7 +760,7 @@ const SQ = ['25/4', '9/4', '1/4', '1/4', '9/4', '25/4']; // (x - 3.5)^2
 const variance = [
   {
     fresh: true,
-    cap: 'Roll a fair die, as in the course notes, and let $X$ be the number that comes up. Each value from 1 to 6 has probability 1/6.',
+    cap: 'Roll a fair die and let $X$ be the number that comes up. Each value has probability 1/6.',
     run: async () => {
       resetState();
       const d = (S.dd = distPlot(
@@ -990,9 +990,8 @@ const sums = [
     },
   },
   {
-    cap: 'Roll two fair dice, $X_1$ and $X_2$, as in the course notes. They are i.i.d., meaning independent and with the same distribution. We compare $2X_1$ with $X_1 + X_2$.',
-    sub: 'Both have expectation 7.',
-    run: async () => {
+    cap: 'Roll two fair dice, $X_1$ and $X_2$. They are i.i.d., meaning independent and with the same distribution. We compare $2X_1$ with $X_1 + X_2$.',
+        run: async () => {
       const g = (S.g = keep(
         await row(
           [
@@ -1101,8 +1100,7 @@ const sums = [
   },
   {
     cap: '$2X_1$ has probability 1/6 on each of 2, 4, …, 12. $X_1 + X_2$ is 12 only when both dice show 6, so values far from 7 are less likely.',
-    sub: 'Both balance at 7. $X_1 + X_2$ has half the variance of $2X_1$.',
-    run: async () => {
+        run: async () => {
       const cnt = (s) => 6 - Math.abs(s - 7); // pairs (x1, x2) with x1 + x2 = s
       const dL = distPlot(
         S2,

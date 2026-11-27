@@ -555,7 +555,7 @@ const ch1 = [
     },
   },
   {
-    cap: 'Let’s try an example with fitted parameters $\\hat\\theta = [-0.5,\\ -0.5]$ and the input $\\mathbf{x} = [1,\\ 0]$. First, we compute $z = \\mathbf{x}^T\\hat\\theta$.',
+    cap: 'Take fitted parameters $\\hat\\theta = [-0.5,\\ -0.5]$ and the input $\\mathbf{x} = [1,\\ 0]$. First, we compute $z = \\mathbf{x}^T\\hat\\theta$.',
     run: async () => {
       const xr = keep(
         await row(['\\mathbf{x}', '=', '[', { t: '1', k: 'a' }, ',', { t: '0', k: 'b' }, ']'], RX, 1.5, { size: 28 }),
@@ -683,7 +683,7 @@ const ch1 = [
 // ════════════════════════════ Chapter 2: cross-entropy loss ════════════════════════════
 const ch2 = [
   {
-    cap: 'Now let’s measure how good a prediction is. The cross-entropy loss of one point compares the predicted probability $p$ with the true label $y$.',
+    cap: 'The cross-entropy loss of one point compares the predicted probability $p$ with the true label $y$.',
     run: async () => {
       await cleanSlate();
       resetGeom();
@@ -786,7 +786,7 @@ const ch2 = [
     },
   },
   {
-    cap: 'To score the model on a whole dataset, we average the loss over all $n$ points. This average is the empirical risk $R(\\theta)$. Let’s compute it for two points with $\\hat\\theta = [0,\\ 0]$.',
+    cap: 'To score the model on a whole dataset, we average the loss over all $n$ points. This average is the empirical risk $R(\\theta)$. Take two points with $\\hat\\theta = [0,\\ 0]$.',
     run: async () => {
       // keep the plot and the loss formula, clear the worked rows
       const go = S.work.filter((m) => !S.keepSet.has(m));
@@ -1017,7 +1017,7 @@ async function zRow(i, th, trow, y, { thTex, extra = [] } = {}) {
 }
 const ch3 = [
   {
-    cap: 'Let’s plot the same two points, colored by label: blue for $y = 1$ and red for $y = 0$.',
+    cap: 'Plot the same two points, blue for $y = 1$ and red for $y = 0$.',
     run: async () => {
       await cleanSlate();
       resetGeom();
@@ -1079,7 +1079,7 @@ const ch3 = [
     },
   },
   {
-    cap: 'Now let’s take $\\theta = c\\cdot[0,\\ -1]$. Its boundary is $x_1 = 0$ for every $c \\gt 0$, but a larger $c$ multiplies every $z$, which pushes $p_1$ toward 0 and $p_2$ toward 1.',
+    cap: 'Take $\\theta = c\\cdot[0,\\ -1]$. Its boundary is $x_1 = 0$ for every $c \\gt 0$, but a larger $c$ multiplies every $z$, which pushes $p_1$ toward 0 and $p_2$ toward 1.',
     run: async () => {
       await play(S.alt.map((m) => fadeOut(m, 0.3)));
       const thr = keep(await row(['\\theta', '=', { t: 'c', c: C.gold }, '\\cdot[0, -1]'], RX, 1.75, { size: 26 }));
@@ -1305,7 +1305,7 @@ const ch3 = [
     },
   },
   {
-    cap: 'Now we add a third point $(3, -2)$ with $y = 0$. The data is still linearly separable, for example by the boundary of $\\theta = [-3,\\ -4]$.',
+    cap: 'Add a third point $(3, -2)$ with $y = 0$. The data is still linearly separable, for example by the boundary of $\\theta = [-3,\\ -4]$.',
     run: async () => {
       await cleanSlate();
       resetGeom();
@@ -1359,7 +1359,7 @@ const CX4 = (i) => -4.5 + i * 1.08;
 const CELL = { TN: [-4.0, -0.75], FP: [-1.9, -0.75], FN: [-4.0, -2.0], TP: [-1.9, -2.0] };
 const ch4 = [
   {
-    cap: 'Here are ten points, each with its true label $y$ and the model’s predicted label $\\hat y$.',
+    cap: 'Ten points with true label $y$ and predicted label $\\hat y$.',
     run: async () => {
       await cleanSlate();
       resetGeom();
@@ -1391,7 +1391,7 @@ const ch4 = [
     },
   },
   {
-    cap: 'Next, we count each kind of outcome into the confusion matrix.',
+    cap: 'Count each kind of outcome into the confusion matrix.',
     run: async () => {
       const W4 = 2.0,
         H4 = 1.15;
@@ -1607,7 +1607,7 @@ const ch5 = [
     },
   },
   {
-    cap: 'Let’s pick a threshold $T = 0.6$. Points with $p \\ge T$ are predicted 1 (filled). We count TP, FP, FN and TN, then compute the true positive rate (TPR) and false positive rate (FPR).',
+    cap: 'Pick a threshold $T = 0.6$. Points with $p \\ge T$ are predicted 1 (filled). We count TP, FP, FN and TN, then compute the true positive rate (TPR) and false positive rate (FPR).',
     run: async () => {
       const t = 0.6,
         c = counts(SC, Y5, t);
@@ -1659,7 +1659,7 @@ const ch5 = [
     },
   },
   {
-    cap: 'Now let’s lower $T$ one gap at a time, always between two neighbouring points. Each step moves one point past $T$ and adds one point to the ROC curve, from bottom left (high $T$) to top right (low $T$).',
+    cap: 'Lower $T$ one gap at a time, always between two neighbouring points. Each step moves one point past $T$ and adds one point to the ROC curve, from bottom left (high $T$) to top right (low $T$).',
     run: async () => {
       await play(S.single.map((m) => fadeOut(m, 0.3)));
       S.single.forEach((m) => scene.remove(m));
@@ -1809,7 +1809,7 @@ const ch5 = [
     },
   },
   {
-    cap: 'Let’s look at the ROC curves of four different models. Suppose each model must keep its FPR at 0.1. Then we compare their TPR at FPR = 0.1. A higher TPR is better.',
+    cap: 'Suppose each model must keep its FPR at 0.1. Then we compare their TPR at FPR = 0.1. A higher TPR is better.',
     run: async () => {
       await cleanSlate();
       resetGeom();

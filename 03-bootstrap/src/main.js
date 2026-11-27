@@ -602,7 +602,7 @@ async function clearResample() {
 const resample = [
   {
     fresh: true,
-    cap: 'Step 1. The course notes’ mpg data: the mpg of $n = 10$ cars, the first 10 of our random sample of 100.',
+    cap: 'Step 1. The mpg of $n = 10$ cars.',
     sub: 'This is our one random sample. The bootstrap uses it in place of the population it came from.',
     run: async () => {
       resetState();
@@ -660,7 +660,7 @@ const resample = [
     },
   },
   {
-    cap: `Repeat until there are $B = ${B}$ resamples (the notes use 10,000). The histogram now shows bars.`,
+    cap: `Repeat until there are $B = ${B}$ resamples. The histogram now shows bars.`,
     sub: 'This histogram is the bootstrap distribution of $\\hat\\theta$. It approximates how $\\hat\\theta$ would vary across samples from the population.',
     run: async () => {
       await clearResample();
@@ -990,8 +990,8 @@ async function clearRows() {
 const slope = [
   {
     fresh: true,
-    cap: 'The course notes’ mpg data: a random sample of $n = 100$ cars, with weight $x$ (lb) and mpg $y$. We fit $\\hat y = \\theta_0 + \\theta_1 x$ by least squares.',
-    sub: 'We draw it from seaborn’s mpg data with the notes’ code, pl.set_random_seed(42). Our polars version draws other cars than the notes’, so our numbers differ a little. The table lists rows 1 to 5 and row 100. The plot shows all 100 cars.',
+    cap: 'A random sample of $n = 100$ cars, with weight $x$ (lb) and mpg $y$. We fit $\\hat y = \\theta_0 + \\theta_1 x$ by least squares.',
+    sub: 'The table lists rows 1 to 5 and row 100. The plot shows all 100 cars.',
     run: async () => {
       resetState();
       S.dots = [];
@@ -1061,8 +1061,8 @@ const slope = [
     },
   },
   {
-    cap: 'Repeat until there are $B = 10{,}000$ resamples, as in the notes. The first 100 lines are drawn. They vary around the gold line from our sample.',
-    sub: 'The 10,000 slopes were computed in advance with the notes’ code. Their histogram shows how much the slope varies from resample to resample.',
+    cap: 'Repeat until there are $B = 10{,}000$ resamples. The first 100 lines are drawn. They vary around the gold line from our sample.',
+    sub: 'Their histogram shows how much the slope varies from resample to resample.',
     run: async () => {
       await clearRows();
       const gl = keep(M.ghosts.slice(4, 100).map(([t0, t1]) => fitLine(t0, t1, GHOST, 1.5)));
@@ -1114,7 +1114,7 @@ const slope = [
     },
   },
   {
-    cap: 'The notes compare this with the population. They draw 10,000 new samples of 100 cars from all 398, fit each one, and take the middle 95% of the slopes.',
+    cap: 'We compare this with the population. Draw 10,000 new samples of 100 cars from all 398, fit each one, and take the middle 95% of the slopes.',
     sub: `In practice we have only one sample, so we cannot do this. The bootstrap interval is ${f4(CI2.hi - CI2.lo)} wide and this one is ${f4(POP.hi - POP.lo)} wide.`,
     run: async () => {
       await drop([S.ax, S.pts, S.fit0, S.lines, S.tab.o, S.tab.cols.map((c) => [c.i, c.x, c.y]), S.w.ms.slice(1)], 0.3);
@@ -1238,7 +1238,7 @@ const PG_B = {
   group: 'Playgrounds',
   steps: [
     {
-      cap: 'The same 10 cars from the course notes’ mpg data. Press Resample to add bootstrap means and update the 95% interval.',
+      cap: 'The same 10 cars. Press Resample to add bootstrap means and update the 95% interval.',
       controls: '<div class="ctl"><button id="p-1">Resample ×1</button><button id="p-100">Resample ×100</button></div>',
       run: async () => {
         resetState();

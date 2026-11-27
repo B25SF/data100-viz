@@ -692,7 +692,7 @@ const CLUSTERING_SECTIONS = [
     group: 'Clustering',
     steps: [
       {
-        cap: 'Six points; we want $K = 2$ clusters.',
+        cap: 'Six points, $K = 2$ clusters.',
         run: async () => {
           resetState();
           await showPlot();
@@ -1371,7 +1371,7 @@ const CLUSTERING_SECTIONS = [
       },
       {
         cap: 'Build the <b>silhouette plot</b>: one bar per point, grouped by cluster.',
-        sub: 'Red dotted line: the average silhouette score.',
+        sub: 'The red dotted line is the average silhouette score.',
         ans: 'F is the only negative bar: the plot flags it as probably misassigned',
         run: async () => {
           await silPlot(

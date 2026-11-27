@@ -431,8 +431,7 @@ const dgp = [
   {
     fresh: true,
     cap: 'Suppose the true relationship is $f(x) = 4 + 2.5\\sin(x/2)$ (yellow), and each observation adds noise with $\\sigma^2 = 1$.',
-    sub: 'In practice we never see $f$. We only see data generated from it.',
-    run: async () => {
+        run: async () => {
       resetState();
       PG = { ox: -6.0, oy: -3.0, sx: 0.6, sy: 0.6 };
       const ax = keep(plotAxes());
@@ -505,8 +504,8 @@ const dgp = [
     },
   },
   {
-    cap: 'We observe only the 10 points. We do not observe $f$ or the noise.',
-    sub: 'A new draw of the noise gives different points. The next tabs look at what that does to a fitted model.',
+    cap: 'We observe only the 10 points, not $f$ or the noise.',
+    sub: 'A new draw of the noise gives different points.',
     run: async () => {
       await drop([S.f, S.eps, S.rows, S.ttl, S.hdr], 0.6);
       const ttl = keep(ptitle('\\text{What we see}', PP(4.5, 0)[0], 3.35));
@@ -890,7 +889,7 @@ const decomp = [
   },
   {
     fresh: true,
-    cap: 'These are the numbers at $x_0 = 8$ from the Model bias & variance tab, averaged over the 10 datasets. The observation variance $\\sigma^2 = 1$ comes from the data-generating process.',
+    cap: 'These are the numbers at $x_0 = 8$ from the Model bias & variance tab. The observation variance $\\sigma^2 = 1$ comes from the data-generating process.',
     sub: `The sums ${f2(atX0(LOW).var * K)} and ${f2(atX0(HIGH).var * K)} are the 10 squared deviations from the Model bias & variance tab, added up. With these averages, the three parts add up exactly.`,
     run: async () => {
       await cleanSlate();
@@ -1104,7 +1103,7 @@ async function tradeRow(e, slow) {
 const tradeoff = [
   {
     fresh: true,
-    cap: 'Suppose we fit polynomials of every degree $d$ from 0 to 8. The numbers are exact expectations over all datasets, averaged over the 10 training $x$’s.',
+    cap: 'Suppose we fit polynomials of every degree $d$ from 0 to 8. The numbers are exact expectations over all datasets.',
     sub: 'Averaged over the $x$’s, least squares has $\\mathrm{Var} = \\sigma^2 (d+1)/n$, so each extra coefficient adds $1/10$.',
     run: async () => {
       resetState();
@@ -1172,7 +1171,7 @@ const tradeoff = [
     },
   },
   {
-    cap: 'The bar tops trace the test error, which is U-shaped.',
+    cap: 'The test error is U-shaped.',
     run: async () => {
       const ls = [];
       for (let d = 1; d <= DMAX; d++) ls.push(line(CP(d - 1, EX[d - 1].test), CP(d, EX[d].test), C.white, 3));
