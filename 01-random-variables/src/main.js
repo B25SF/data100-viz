@@ -4,7 +4,6 @@ import {
   MathTex,
   Line,
   DashedLine,
-  Polygon,
   Rectangle,
   Create,
   FadeIn,
@@ -91,18 +90,6 @@ const rect = (cx, cy, w, h, color, op = 0.85, sw = 0) => {
 };
 const dline = (a, b, color = C.grey, w = 2, dash = 0.12) =>
   new DashedLine({ start: a, end: b, color, strokeWidth: w, dashLength: dash });
-// a small triangle pointing up at (x, y): the balance point of a histogram
-const fulcrum = (x, y, color = C.green) =>
-  new Polygon({
-    vertices: [
-      [x, y, 0],
-      [x - 0.14, y - 0.3, 0],
-      [x + 0.14, y - 0.3, 0],
-    ],
-    color,
-    fillOpacity: 0.9,
-    strokeWidth: 0,
-  });
 // rectangle with corners (x0, y0) and (x1, y1)
 const box = (x0, y0, x1, y1, color, op = 0.3) =>
   rect((x0 + x1) / 2, (y0 + y1) / 2, Math.abs(x1 - x0), Math.abs(y1 - y0), color, op, 2);
@@ -647,7 +634,7 @@ const expectation = [
         6.6,
         { scale: 5, bw: 0.8 },
       ));
-      // values sit a little lower than usual, to leave room for the fulcrum; 5 and 7 are just ticks
+      // values sit a little lower than usual; 5 and 7 are just ticks
       d.vlab = EV.map((v, k) => tex(String(v), [d.X(k), y0 - 0.55, 0], { size: 22, color: EP[k] ? C.yellow : C.grey }));
       const ttl = keep(ptitle('\\text{Distribution of } X', -3.3, 2.9));
       await play(fadeIn(ttl, 0.4));
@@ -709,24 +696,11 @@ const expectation = [
     },
   },
   {
-    cap: 'If the bars were weights on a seesaw, the histogram would balance at 5.9. The expectation is the balance point of the distribution.',
-    run: async () => {
-      const x = S.xd.at(5.9);
-      const f = keep(fulcrum(x, -2.02));
-      await play(fadeIn(f, 0.5));
-      const lb = keep(
-        await row(['\\mathbb{E}[X]', '=', { t: '5.9', k: 'v', c: C.green }], x, -3.25, { size: 24, align: 'center' }),
-      );
-      await fillRow(lb, { v: S.ex });
-      S.exLab = lb.byKey('v');
-    },
-  },
-  {
     cap: '$\\mathbb{E}[X]$ is a fixed number. It need not be a possible value of $X$. Here $\\mathbb{E}[X] = 5.9$.',
     sub: 'The coin from the first tab is the same. $X$ is 0 or 1, and $\\mathbb{E}[X] = 1/2$.',
     run: async () => {
       await play(EK.map((k) => indicate(S.xd.vlab[k], C.yellow)));
-      await play(indicate(S.exLab, C.green));
+      await play(indicate(S.ex, C.green));
       const r = keep(
         await row(
           [
@@ -1722,7 +1696,7 @@ const SECTIONS = [
   { id: 'variance', name: 'Variance', group: 'Step by step', steps: variance },
   { id: 'sums', name: 'Sums of random variables', group: 'Step by step', steps: sums },
   { id: 'binomial', name: 'Bernoulli & Binomial', group: 'Step by step', steps: binomial },
-  { id: 'covariance', name: 'Covariance & correlation', group: 'Step by step', steps: covariance },
+  // hidden for now: { id: 'covariance', name: 'Covariance & correlation', group: 'Step by step', steps: covariance },
 ];
 
 // ════════════════════════════ pointer ════════════════════════════
