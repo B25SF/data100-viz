@@ -1544,7 +1544,7 @@ function pgResample(n) {
 }
 const PG_B = {
   id: 'pg-bootstrap',
-  name: 'Bootstrap',
+  name: 'Bootstrap CI',
   group: 'Playgrounds',
   steps: [
     {

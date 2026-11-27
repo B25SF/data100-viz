@@ -955,7 +955,7 @@ const CLUSTERING_SECTIONS = [
   },
   {
     id: 'hierarchical',
-    name: 'Hierarchical',
+    name: 'Hierarchical clustering',
     group: 'Clustering',
     steps: [
       {

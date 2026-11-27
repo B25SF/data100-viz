@@ -1294,7 +1294,7 @@ function pgRedraw() {
 }
 const PG_D = {
   id: 'pg-degree',
-  name: 'Degree',
+  name: 'Model complexity',
   group: 'Playgrounds',
   steps: [
     {
@@ -1330,9 +1330,9 @@ const PG_D = {
 
 const SECTIONS = [
   { id: 'dgp', name: 'Data-generating process', group: 'Step by step', steps: dgp },
-  { id: 'fits', name: 'Many fits', group: 'Step by step', steps: fits },
-  { id: 'decomp', name: 'Decomposition', group: 'Step by step', steps: decomp },
-  { id: 'tradeoff', name: 'Tradeoff', group: 'Step by step', steps: tradeoff },
+  { id: 'fits', name: 'Model bias & variance', group: 'Step by step', steps: fits },
+  { id: 'decomp', name: 'Error decomposition', group: 'Step by step', steps: decomp },
+  { id: 'tradeoff', name: 'Bias-variance tradeoff', group: 'Step by step', steps: tradeoff },
   PG_D,
 ];
 

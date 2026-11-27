@@ -5,7 +5,7 @@
     { "id": "pca-playground", "name": "PCA playground", "group": "PCA" },
     { "id": "kmeans", "name": "K-Means", "group": "Clustering" },
     { "id": "init", "name": "Initialization", "group": "Clustering" },
-    { "id": "hierarchical", "name": "Hierarchical", "group": "Clustering" },
+    { "id": "hierarchical", "name": "Hierarchical clustering", "group": "Clustering" },
     { "id": "linkage", "name": "Linkage & silhouette", "group": "Clustering" },
     { "id": "playground", "name": "K-Means playground", "group": "Clustering" },
     { "id": "hier-playground", "name": "Hierarchical playground", "group": "Clustering" }

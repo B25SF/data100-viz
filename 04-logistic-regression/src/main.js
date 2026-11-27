@@ -2058,7 +2058,7 @@ function pgARedraw() {
 }
 const PG_A = {
   id: 'pg-sigmoid',
-  name: 'Sigmoid',
+  name: 'Sigmoid & loss',
   group: 'Playgrounds',
   steps: [
     {
@@ -2180,7 +2180,7 @@ function pgBRedraw() {
 }
 const PG_B = {
   id: 'pg-boundary',
-  name: 'Boundary',
+  name: 'Decision boundary',
   group: 'Playgrounds',
   steps: [
     {
@@ -2299,7 +2299,7 @@ function pgCRedraw() {
 }
 const PG_C = {
   id: 'pg-threshold',
-  name: 'Threshold',
+  name: 'Threshold & ROC',
   group: 'Playgrounds',
   steps: [
     {
@@ -2353,11 +2353,11 @@ const PG_C = {
 
 // ════════════════════════════ sections ════════════════════════════
 const SECTIONS = [
-  { id: 'predict', name: 'Predictions', group: 'Step by step', steps: ch1 },
-  { id: 'loss', name: 'Cross-entropy', group: 'Step by step', steps: ch2 },
+  { id: 'predict', name: 'Predicted probability', group: 'Step by step', steps: ch1 },
+  { id: 'loss', name: 'Cross-entropy loss', group: 'Step by step', steps: ch2 },
   { id: 'boundary', name: 'Decision boundary', group: 'Step by step', steps: ch3 },
   { id: 'confusion', name: 'Confusion matrix', group: 'Step by step', steps: ch4 },
-  { id: 'roc', name: 'ROC', group: 'Step by step', steps: ch5 },
+  { id: 'roc', name: 'ROC curve', group: 'Step by step', steps: ch5 },
   PG_A,
   PG_B,
   PG_C,

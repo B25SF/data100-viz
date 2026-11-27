@@ -2,9 +2,9 @@
   "title": "Bias & Variance",
   "tabs": [
     { "id": "dgp", "name": "Data-generating process", "group": "Step by step" },
-    { "id": "fits", "name": "Many fits", "group": "Step by step" },
-    { "id": "decomp", "name": "Decomposition", "group": "Step by step" },
-    { "id": "tradeoff", "name": "Tradeoff", "group": "Step by step" },
-    { "id": "pg-degree", "name": "Degree", "group": "Playgrounds" }
+    { "id": "fits", "name": "Model bias & variance", "group": "Step by step" },
+    { "id": "decomp", "name": "Error decomposition", "group": "Step by step" },
+    { "id": "tradeoff", "name": "Bias-variance tradeoff", "group": "Step by step" },
+    { "id": "pg-degree", "name": "Model complexity", "group": "Playgrounds" }
   ]
 }

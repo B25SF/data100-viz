@@ -1662,7 +1662,7 @@ function pgBernRedraw() {
 }
 const PG_BERN = {
   id: 'pg-bernoulli',
-  name: 'Bernoulli',
+  name: 'Bernoulli variance',
   group: 'Playgrounds',
   steps: [
     {
@@ -1722,9 +1722,9 @@ const SECTIONS = [
   { id: 'rv', name: 'Random variables', group: 'Step by step', steps: rv },
   { id: 'expectation', name: 'Expectation', group: 'Step by step', steps: expectation },
   { id: 'variance', name: 'Variance', group: 'Step by step', steps: variance },
-  { id: 'sums', name: 'Sums', group: 'Step by step', steps: sums },
+  { id: 'sums', name: 'Sums of random variables', group: 'Step by step', steps: sums },
   { id: 'binomial', name: 'Bernoulli & Binomial', group: 'Step by step', steps: binomial },
-  { id: 'covariance', name: 'Covariance', group: 'Step by step', steps: covariance },
+  { id: 'covariance', name: 'Covariance & correlation', group: 'Step by step', steps: covariance },
   PG_BERN,
 ];
 
