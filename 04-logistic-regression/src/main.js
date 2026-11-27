@@ -712,7 +712,7 @@ const ch2 = [
     },
   },
   {
-    cap: 'Notice that the label $y$ works like a switch: it keeps only one of the two terms.',
+    cap: 'Since $y$ is either 0 or 1, one of the two terms is always 0.',
     run: async () => {
       const r1 = keep(
         await row(
@@ -753,7 +753,7 @@ const ch2 = [
     },
   },
   {
-    cap: 'Why the minus sign? $\\log p$ is negative, so the minus sign turns it into a penalty: the less probability the model gives the true class, the larger the loss.',
+    cap: 'Since $\\log p$ is negative, the minus sign makes the loss positive. The less probability the model gives the true class, the larger the loss.',
     run: async () => {
       const cases = [
         [0.8, 0.75],
@@ -1052,8 +1052,8 @@ const ch3 = [
     },
   },
   {
-    cap: 'These two classes are linearly separable: a single line can put every blue point on one side and every red point on the other. With no intercept and $T = 0.5$, our boundary always passes through the origin. The line $x_1 = 0$ works, and so do the dashed ones.',
-    sub: 'We leave out the intercept only to keep the example simple. With an intercept term, the boundary could be any line, not just one through the origin.',
+    cap: 'These two classes are linearly separable. A single line can put every blue point on one side and every red point on the other. With no intercept and $T = 0.5$, our boundary always passes through the origin. The line $x_1 = 0$ works, and so do the dashed ones.',
+    sub: 'We leave out the intercept only to keep the example simple. With an intercept term, the boundary would not have to pass through the origin.',
     run: async () => {
       await play(S.b1.map((m) => fadeOut(m, 0.4)));
       S.b1.forEach((m) => scene.remove(m));
@@ -1305,7 +1305,7 @@ const ch3 = [
     },
   },
   {
-    cap: 'What if we add a third point $(3, -2)$ with $y = 0$? The data is still linearly separable, for example by the boundary of $\\theta = [-3,\\ -4]$.',
+    cap: 'Now we add a third point $(3, -2)$ with $y = 0$. The data is still linearly separable, for example by the boundary of $\\theta = [-3,\\ -4]$.',
     run: async () => {
       await cleanSlate();
       resetGeom();
@@ -1498,7 +1498,7 @@ const ch4 = [
     },
   },
   {
-    cap: 'Which one should we care about? Precision matters when a false alarm is costly, such as an expensive treatment. Recall matters when a miss is costly, such as a deadly disease.',
+    cap: 'Precision matters when a false alarm is costly, such as an expensive treatment. Recall matters when a miss is costly, such as a deadly disease.',
     sub: 'Accuracy counts every error the same way, which can hide poor performance on a rare class.',
     run: async () => {
       const box = (x, y, col) => rect(x, y, 2.0, 1.15, col, 0, 3.5);
@@ -1809,7 +1809,7 @@ const ch5 = [
     },
   },
   {
-    cap: 'Let’s look at the ROC curves of four different models. Suppose each model must keep its FPR at 0.1. Then we compare their TPR at FPR = 0.1: the higher it is, the better.',
+    cap: 'Let’s look at the ROC curves of four different models. Suppose each model must keep its FPR at 0.1. Then we compare their TPR at FPR = 0.1. A higher TPR is better.',
     run: async () => {
       await cleanSlate();
       resetGeom();
@@ -1889,7 +1889,7 @@ const ch5 = [
     },
   },
   {
-    cap: 'Finally, how do precision and recall change with $T$? Raising $T$ predicts 1 less often but more reliably, so precision tends to rise while recall falls. Lowering $T$ does the opposite.',
+    cap: 'Precision and recall also depend on $T$. Raising $T$ predicts 1 less often but more reliably, so precision tends to rise while recall falls. Lowering $T$ does the opposite.',
     run: async () => {
       await cleanSlate();
       resetGeom();
@@ -2184,7 +2184,7 @@ const PG_B = {
   group: 'Playgrounds',
   steps: [
     {
-      cap: 'Drag the points and set $\\theta$. Then try increasing $c$: the boundary stays in place, but when the data is separable the risk keeps falling.',
+      cap: 'Drag the points and set $\\theta$. Increasing $c$ leaves the boundary in place. When the data is separable, the risk keeps falling.',
       controls: `<div class="ctl">${slider('b-t0', '$\\theta_0$', -4, 4, 0.1, 0)}${slider('b-t1', '$\\theta_1$', -4, 4, 0.1, -1)}${slider('b-c', '$c$', 0.5, 8, 0.1, 1)}<label><input type="checkbox" id="b-3"> third point</label></div>`,
       run: async () => {
         resetState();

@@ -719,7 +719,7 @@ const CLUSTERING_SECTIONS = [
         },
       },
       {
-        cap: '<b>Assign</b>, worked example: is B closer to $c_{\\text{blue}}$ or $c_{\\text{red}}$?',
+        cap: '<b>Assign</b>: find whether B is closer to $c_{\\text{blue}}$ or $c_{\\text{red}}$.',
         run: async () => {
           const hdr = keep(await texL('d^2 = (x_1 - c_1)^2 + (x_2 - c_2)^2', 1.4, 0.8, { size: 26, color: C.grey }));
           await play(write(hdr[0], 0.6));
@@ -936,7 +936,7 @@ const CLUSTERING_SECTIONS = [
         },
       },
       {
-        cap: 'Same data, but start at 0 and 4. A different answer!',
+        cap: 'Same data, start at 0 and 4. The result differs.',
         sub: 'K-Means depends on where it starts. Hierarchical clustering has no random start, so it always gives the same result.',
         ans: '→ {0} and {4, 10}',
         run: async () => {
@@ -2718,7 +2718,7 @@ const PCA_WALKTHROUGH = {
           },
         },
         {
-          cap: 'How we measure spread along an axis: square each point’s coordinate on that axis, then average.',
+          cap: 'To measure spread along an axis, square each point’s coordinate on that axis, then average.',
           run: async () => {
             if (!S.pcen || !S.centered) await pcaCenteredBase();
             else {
@@ -2736,7 +2736,7 @@ const PCA_WALKTHROUGH = {
           },
         },
         {
-          cap: 'Read the horizontal line as a direction: the unit vector $\\mathbf{v} = (1, 0)$. The variance of the projections onto $\\mathbf{v}$ is the variance captured by $\\mathbf{v}$.',
+          cap: 'Treat the horizontal line as the unit vector $\\mathbf{v} = (1, 0)$. The variance of the projections onto $\\mathbf{v}$ is the variance captured by $\\mathbf{v}$.',
           run: async () => {
             if (!S.vi) await varianceIntro();
             await capturedIntro();
