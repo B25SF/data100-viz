@@ -430,8 +430,8 @@ const DROW = (i) => 2.6 - i * 0.56;
 const dgp = [
   {
     fresh: true,
-    cap: 'Every dataset comes from a data-generating process. Here the true function is $f(x) = 4 + 2.5\\sin(x/2)$, drawn in yellow.',
-    sub: 'In practice we never get to see $f$. We only see data generated from it.',
+    cap: 'Suppose the true relationship is $f(x) = 4 + 2.5\\sin(x/2)$ (yellow), and each observation adds noise with $\\sigma^2 = 1$.',
+    sub: 'In practice we never see $f$. We only see data generated from it.',
     run: async () => {
       resetState();
       PG = { ox: -6.0, oy: -3.0, sx: 0.6, sy: 0.6 };
@@ -447,8 +447,8 @@ const dgp = [
     },
   },
   {
-    cap: 'At each of $n = 10$ points $x = 0, 1, \\dots, 9$ we observe $Y = f(x) + \\varepsilon$. The noise $\\varepsilon$ is random, with $E[\\varepsilon] = 0$ and $\\mathrm{Var}(\\varepsilon) = \\sigma^2 = 1$.',
-    sub: 'Each $\\varepsilon_i$ is a fresh random draw (rounded to one decimal here). It moves the point up or down from the curve.',
+    cap: 'We observe $Y = f(x) + \\varepsilon$ at the $n = 10$ points $x = 0, 1, \\dots, 9$.',
+    sub: 'The noise has $E[\\varepsilon] = 0$ and $\\mathrm{Var}(\\varepsilon) = \\sigma^2 = 1$, the observation variance. Each $\\varepsilon_i$ is a new random draw, rounded to one decimal, and moves its point up or down from the curve.',
     run: async () => {
       const D = DS[0];
       const hdr = keep(ptitle('\\text{One dataset}', 3.6, 3.35));
@@ -505,8 +505,8 @@ const dgp = [
     },
   },
   {
-    cap: 'This is all we ever get to see: the 10 points. We don’t see $f$, and we don’t see the noise.',
-    sub: 'Run the process again and the noise changes, so we get different points. That randomness is what the next tabs are about.',
+    cap: 'We observe only the 10 points. We do not observe $f$ or the noise.',
+    sub: 'A new draw of the noise gives different points. The next tabs look at what that does to a fitted model.',
     run: async () => {
       await drop([S.f, S.eps, S.rows, S.ttl, S.hdr], 0.6);
       const ttl = keep(ptitle('\\text{What we see}', PP(4.5, 0)[0], 3.35));
@@ -704,8 +704,11 @@ function fitSteps(d) {
     {
       fresh: true,
       cap: lo
-        ? 'Suppose we could draw many datasets from the same process. Fit a degree-1 polynomial (a line) to the first one, the dataset from the last tab, and read off its prediction $\\hat f(x_0)$ at $x_0 = 8$.'
-        : 'Same 10 datasets, now a degree-6 polynomial for each. A more flexible model can bend to follow each dataset.',
+        ? 'Suppose we could draw many datasets from the same process, and we fit a line (degree 1) to each one.'
+        : 'Suppose we fit a degree-6 polynomial to each of the same 10 datasets instead.',
+      sub: lo
+        ? 'The first dataset is the one from the previous tab. Its prediction at $x_0 = 8$ is $\\hat f(x_0)$.'
+        : 'A degree-6 polynomial is more flexible, so each fit follows its own dataset more closely.',
       run: async () => {
         if (lo) resetState();
         else await cleanSlate();
@@ -717,8 +720,8 @@ function fitSteps(d) {
     ...(lo
       ? [
           {
-            cap: 'Now 9 more datasets, each with fresh noise. Each one gives a different line, so a different prediction at $x_0$. Each prediction goes onto the number line.',
-            sub: '$\\hat f(x_0)$ is random: it depends on which dataset we happened to get.',
+            cap: 'We draw 9 more datasets with new noise and fit a line to each. Each line gives a different prediction at $x_0$, shown on the number line.',
+            sub: '$\\hat f(x_0)$ is a random variable. Its value depends on the dataset.',
             run: fitsMore,
           },
         ]
@@ -726,23 +729,25 @@ function fitSteps(d) {
     {
       cap: lo
         ? 'The average prediction $E[\\hat f(x_0)]$ is the mean of the 10 values (gold).'
-        : 'The average of the 10 degree-6 predictions at $x_0$:',
-      sub: lo ? 'With infinitely many datasets this average would be the exact expectation. Here we use our 10.' : '',
+        : 'We average the 10 degree-6 predictions at $x_0$.',
+      sub: lo
+        ? 'With infinitely many datasets, this average would be the exact expectation. We use the 10 we have.'
+        : '',
       run: fitsMean,
     },
     {
       cap: lo
-        ? 'The bias is how far the average prediction is from the truth: $\\mathrm{Bias}(\\hat f(x_0)) = E[\\hat f(x_0)] - f(x_0)$. A line can’t bend, so at $x_0 = 8$ it is too high on average.'
-        : 'The degree-6 fits are right on average: the bias is small.',
+        ? 'The model bias is the average prediction minus the true value, $\\mathrm{Bias}(\\hat f(x_0)) = E[\\hat f(x_0)] - f(x_0)$. At $x_0 = 8$ the lines are too high on average, because a line cannot follow the curve.'
+        : 'The degree-6 fits are close to $f(x_0)$ on average, so the model bias is small.',
       run: fitsBias,
     },
     {
       cap: lo
-        ? 'The variance is how spread out the predictions are around their own average: $\\mathrm{Var}(\\hat f(x_0)) = E[(\\hat f(x_0) - E[\\hat f(x_0)])^2]$.'
-        : 'But they are spread out much more: the variance is about four times larger.',
+        ? 'The model variance measures how spread out the predictions are around their average, $\\mathrm{Var}(\\hat f(x_0)) = E[(\\hat f(x_0) - E[\\hat f(x_0)])^2]$.'
+        : 'The degree-6 predictions are more spread out. Their model variance is about four times larger.',
       sub: lo
-        ? 'Degree 1: high bias, low variance. The lines all agree with each other, but they are wrong at $x_0$.'
-        : 'Degree 6: low bias, high variance. Each fit chases the noise in its own dataset.',
+        ? 'Degree 1 has high model bias and low model variance. The lines are close to each other, and all of them are too high at $x_0$.'
+        : 'Degree 6 has low model bias and high model variance. Each fit follows the noise in its own dataset.',
       run: fitsVar,
     },
   ];
@@ -785,8 +790,8 @@ async function riskBar(x, st, rr, name) {
 const decomp = [
   {
     fresh: true,
-    cap: 'The model risk at $x$ is the expected squared error of our prediction $\\hat Y = \\hat f(x)$ for a new observation $Y = f(x) + \\varepsilon$. Let’s split it into pieces.',
-    sub: 'For any random variable $Z$, $E[Z^2] = \\mathrm{Var}(Z) + (E[Z])^2$. Use it with $Z = Y - \\hat Y$.',
+    cap: 'Suppose we predict a new observation $Y = f(x) + \\varepsilon$ with $\\hat Y = \\hat f(x)$. The model risk is the expected squared error $E[(Y - \\hat Y)^2]$.',
+    sub: 'For any random variable $Z$, $E[Z^2] = \\mathrm{Var}(Z) + (E[Z])^2$. We use it with $Z = Y - \\hat Y$.',
     run: async () => {
       resetState();
       const r = keep(
@@ -802,7 +807,7 @@ const decomp = [
     },
   },
   {
-    cap: 'The variance term. $f(x)$ is a constant, so it drops out. The new noise $\\varepsilon$ is independent of $\\hat f$, which was fit on other data, so their variances add.',
+    cap: 'In the variance term, $f(x)$ is a constant and drops out. The new noise $\\varepsilon$ is independent of $\\hat f$, which was fit on other data, so the two variances add.',
     run: async () => {
       const r = keep(
         await row(
@@ -829,7 +834,7 @@ const decomp = [
     },
   },
   {
-    cap: 'The squared-mean term. $E[\\varepsilon] = 0$, so what is left is $f(x) - E[\\hat f(x)]$, which is minus the bias. Squaring removes the sign.',
+    cap: 'In the squared-mean term, $E[\\varepsilon] = 0$. What remains is $f(x) - E[\\hat f(x)]$, which is minus the model bias. Squaring removes the sign.',
     run: async () => {
       const r = keep(
         await row(
@@ -852,8 +857,8 @@ const decomp = [
     },
   },
   {
-    cap: 'Put together: model risk $=$ observation noise $+$ model variance $+$ bias squared.',
-    sub: 'We can’t reduce $\\sigma^2$ with any model. Choosing the model trades the other two against each other.',
+    cap: 'Together, model risk $=$ observation variance $+$ model variance $+$ (model bias)$^2$.',
+    sub: 'The observation variance $\\sigma^2$ is the irreducible error. No model can reduce it. The choice of model trades off the other two terms.',
     run: async () => {
       const r = keep(await row([...RISK, ...PARTS], DX, -0.6, { size: 28 }));
       await fillRow(r, { s2: S.r2.byKey('s2'), var: S.r2.byKey('var'), b2: S.r3.byKey('b2') });
@@ -874,17 +879,19 @@ const decomp = [
       );
       await play(create(box, 0.6));
       const notes = keep([
-        tex('\\text{noise}', [r.byKey('s2').getCenter()[0], -1.3, 0], { size: 16, color: COL.s2 }),
+        // two lines, so it stays clear of the label next to it
+        tex('\\text{observation}', [r.byKey('s2').getCenter()[0], -1.3, 0], { size: 16, color: COL.s2 }),
+        tex('\\text{variance}', [r.byKey('s2').getCenter()[0], -1.6, 0], { size: 16, color: COL.s2 }),
         tex('\\text{model variance}', [r.byKey('var').getCenter()[0], -1.3, 0], { size: 16, color: COL.var }),
-        tex('\\text{bias squared}', [r.byKey('b2').getCenter()[0], -1.3, 0], { size: 16, color: COL.bias }),
+        tex('(\\text{model bias})^2', [r.byKey('b2').getCenter()[0], -1.3, 0], { size: 16, color: COL.bias }),
       ]);
       await play(notes.map((m) => fadeIn(m, 0.4)));
     },
   },
   {
     fresh: true,
-    cap: 'Now the numbers at $x_0 = 8$ from the Many fits tab, using the averages over the 10 datasets. $\\sigma^2 = 1$ comes from the data-generating process.',
-    sub: `The sums ${f2(atX0(LOW).var * K)} and ${f2(atX0(HIGH).var * K)} are the 10 squared deviations added up in the Many fits tab. With these averages over the 10 fits, the three parts add up exactly.`,
+    cap: 'These are the numbers at $x_0 = 8$ from the Model bias & variance tab, averaged over the 10 datasets. The observation variance $\\sigma^2 = 1$ comes from the data-generating process.',
+    sub: `The sums ${f2(atX0(LOW).var * K)} and ${f2(atX0(HIGH).var * K)} are the 10 squared deviations from the Model bias & variance tab, added up. With these averages, the three parts add up exactly.`,
     run: async () => {
       await cleanSlate();
       const top = keep(await row([...RISK, ...PARTS], DX, 3.25, { size: 24 }));
@@ -893,7 +900,7 @@ const decomp = [
       const hdr = keep(
         await row(
           [
-            '\\text{From Many fits, at } x_0 = 8\\text{, where } f(x_0) =',
+            '\\text{From the Model bias }\\&\\text{ variance tab, at } x_0 = 8\\text{, where } f(x_0) =',
             { t: f1(F0), k: 'f', c: C.yellow },
             '\\text{:}',
           ],
@@ -940,9 +947,17 @@ const decomp = [
         S.rec[d] = { r, st };
       }
       const s2 = keep(
-        await row(['\\sigma^2', '=', { t: '1', k: 's2', c: COL.s2 }, '\\quad\\text{(both models)}'], DX, 0.55, {
-          size: 21,
-        }),
+        await row(
+          [
+            '\\text{observation variance } \\sigma^2',
+            '=',
+            { t: '1', k: 's2', c: COL.s2 },
+            ',\\quad\\text{the same for both models}',
+          ],
+          DX,
+          0.55,
+          { size: 21 },
+        ),
       );
       await play(s2.map((m) => fadeIn(m, 0.4)));
       S.s2 = s2;
@@ -951,8 +966,8 @@ const decomp = [
   ...[LOW, HIGH].map((d, j) => ({
     cap:
       j === 0
-        ? 'Degree 1: add noise, variance and bias squared. Most of the reducible error is bias.'
-        : 'Degree 6: a similar total, but the part a model can reduce is now almost all variance. Two very different ways to be wrong.',
+        ? 'For degree 1, the model risk is the observation variance plus the model variance plus the squared model bias. Most of the reducible error is model bias.'
+        : 'For degree 6, the total is similar, and most of the reducible error is model variance.',
     run: async () => {
       const { r: rec, st } = S.rec[d];
       const rr = keep(
@@ -1089,8 +1104,8 @@ async function tradeRow(e, slow) {
 const tradeoff = [
   {
     fresh: true,
-    cap: 'Now sweep the degree $d$ from 0 to 8. Here we use exact expectations (as if we had infinitely many datasets), averaged over the 10 training $x$’s.',
-    sub: 'Averaged over the $x$’s, least squares has $\\mathrm{Var} = \\sigma^2 (d+1)/n$: each extra coefficient adds $1/10$.',
+    cap: 'Suppose we fit polynomials of every degree $d$ from 0 to 8. The numbers are exact expectations over all datasets, averaged over the 10 training $x$’s.',
+    sub: 'Averaged over the $x$’s, least squares has $\\mathrm{Var} = \\sigma^2 (d+1)/n$, so each extra coefficient adds $1/10$.',
     run: async () => {
       resetState();
       S.tr = [];
@@ -1115,28 +1130,49 @@ const tradeoff = [
           { size: 18 },
         ),
       );
+      // legend: the names the course notes use
+      const leg = [];
+      for (const [k, [sym, name, col]] of [
+        ['\\sigma^2', '\\text{observation variance (irreducible error)}', COL.s2],
+        ['\\mathrm{Var}', '\\text{model variance}', COL.var],
+        ['\\mathrm{Bias}^2', '(\\text{model bias})^2', COL.bias],
+      ].entries())
+        leg.push(
+          ...keep(
+            await row(
+              [
+                { t: `${sym}\\text{:}`, c: col },
+                { t: name, c: col },
+              ],
+              -6.4,
+              2.9 - k * 0.36,
+              { size: 15 },
+            ),
+          ),
+        );
       await play(
         o.map((m) => fadeIn(m, 0.4)),
         h.map((m) => fadeIn(m, 0.4)),
+        leg.map((m) => fadeIn(m, 0.4)),
       );
       await insetFrame();
     },
   },
   {
-    sub: 'Bias² (below the table): for least squares the average fit $E[\\hat f]$ is the fit to $f$ itself. Square its gaps from $f$ (red) at the 10 $x$’s and average them.',
-    cap: 'Each bar stacks $\\sigma^2$, $\\mathrm{Var}$ and $\\mathrm{Bias}^2$, so its height is the test error (model risk). Degrees 0 and 1 can’t bend enough to follow $f$: big bias. By degree 2 the bias is already smaller than the variance.',
+    sub: 'Bias² comes from the plot below the table. For least squares, the average fit $E[\\hat f]$ is the fit to $f$ itself, and Bias² is the average of its squared gaps from $f$ (red) at the 10 $x$’s.',
+    cap: 'Each bar stacks the observation variance, the model variance and the squared model bias, so its height is the test error (model risk). Degrees 0 and 1 have large model bias because they cannot follow $f$. At degree 2 the model bias is already smaller than the model variance.',
     run: async () => {
       for (const e of EX.slice(0, 3)) await tradeRow(e, e.d < 2);
     },
   },
   {
-    cap: 'From degree 3 on, the bias is close to 0, but the variance keeps growing.',
+    cap: 'From degree 3 on, the model bias is close to 0 and the model variance keeps growing.',
     run: async () => {
       for (const e of EX.slice(3)) await tradeRow(e, false);
     },
   },
   {
-    cap: 'The bar tops trace the test error: a U shape.',
+    cap: 'The bar tops trace the test error, which is U-shaped.',
     run: async () => {
       const ls = [];
       for (let d = 1; d <= DMAX; d++) ls.push(line(CP(d - 1, EX[d - 1].test), CP(d, EX[d].test), C.white, 3));
@@ -1149,8 +1185,8 @@ const tradeoff = [
     },
   },
   {
-    cap: 'The training error (green) is measured on the same data the model was fit to, and it keeps falling as the degree goes up.',
-    sub: 'For least squares, the expected training error averaged over the $x$’s is $\\sigma^2 - \\mathrm{Var} + \\mathrm{Bias}^2$: fitting the noise makes the model look better than it is.',
+    cap: 'The training error (green) is measured on the data the model was fit to. It keeps falling as the degree increases.',
+    sub: 'For least squares, the expected training error averaged over the $x$’s is $\\sigma^2 - \\mathrm{Var} + \\mathrm{Bias}^2$. Fitting the noise makes the training error smaller than the test error.',
     run: async () => {
       const h = keep(
         await row(
@@ -1202,8 +1238,8 @@ const tradeoff = [
     },
   },
   {
-    cap: `Too simple (left): underfitting, the bias dominates. Too flexible (right): overfitting, the variance dominates. The best degree here is $d = ${BEST}$.`,
-    sub: 'Training error alone would always pick the most flexible model. That’s why we judge models on new data.',
+    cap: `Low degrees underfit, and the model bias dominates. High degrees overfit, and the model variance dominates. The best degree here is $d = ${BEST}$.`,
+    sub: 'Training error alone would always pick the most flexible model, so we evaluate models on new data.',
     run: async () => {
       const top = CP(0, EX[0].test)[1] + 0.75;
       const u = keep(tex('\\text{underfitting}', [CP(0.5, 0)[0], top, 0], { size: 18, color: COL.bias }));
@@ -1284,8 +1320,8 @@ function pgRedraw() {
       html: [
         hc(C.yellow, 'yellow: $f$'),
         hc(C.gold, 'gold: average prediction'),
-        hc(COL.bias, 'red: bias'),
-        hc(COL.var, 'purple: spread'),
+        hc(COL.bias, 'red: model bias'),
+        hc(COL.var, 'purple: spread (model variance)'),
       ].join(' &nbsp; '),
     },
   ]);
@@ -1298,7 +1334,7 @@ const PG_D = {
   group: 'Playgrounds',
   steps: [
     {
-      cap: 'Change the degree and watch bias and variance at $x_0 = 8$ trade off. Resample draws 10 new datasets from the same process.',
+      cap: 'Suppose we fit a polynomial of the chosen degree to each of 10 datasets. Resample draws 10 new datasets from the same process.',
       controls: `<div class="ctl">${slider('g-d', 'degree', 0, DMAX, 1, LOW)}<button id="g-re">Resample</button></div>`,
       run: async () => {
         resetState();
