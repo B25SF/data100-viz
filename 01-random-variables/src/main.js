@@ -1204,6 +1204,7 @@ const binomial = [
   },
   {
     cap: 'Since $0^2 = 0$ and $1^2 = 1$, $X^2 = X$, so $\\mathbb{E}[X^2] = p$. The shortcut gives $\\mathrm{Var}(X) = p - p^2 = p(1-p)$.',
+    sub: '$\\mathrm{Var}(X) = p(1-p)$ is 0 when $p = 0$ or $p = 1$, and largest when $p = 0.5$, where it is $0.5 \\cdot 0.5 = 0.25$.',
     run: async () => {
       const d = S.bd;
       const r = keep(

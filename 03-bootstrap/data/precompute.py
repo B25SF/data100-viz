@@ -9,6 +9,9 @@ Data (next to this script):
 Run from the repo root:  python -I 03-bootstrap/data/precompute.py
 Needs numpy, polars and scikit-learn. Random draws come from polars' seeded sampling, so another
 polars version can draw other rows and give slightly different numbers.
+
+src/data.js was made with Python 3.12.6, numpy 2.5.5, polars 2.2.0, scikit-learn 1.9.1. That gives
+theta1_hat = -0.0078; the notes print -0.0073 (their polars draws other rows).
 """
 
 import json

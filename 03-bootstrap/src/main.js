@@ -268,8 +268,8 @@ const ptitle = (t, x, y) => tex(t, [x, y, 0], { size: 21, color: '#cfcfcf' });
 const $ = (id) => document.getElementById(id);
 
 // ════════════════════════════ data and the bootstrap ════════════════════════════
-// Real data from the course notes. data.js holds the notes' 100-car mpg sample and the results of the
-// notes' 10,000-resample bootstrap, precomputed by data/precompute.py with the notes' code. Only the
+// The course notes' mpg data. data.js holds a 100-car mpg sample and the results of a 10,000-resample
+// bootstrap, precomputed by data/precompute.py with the notes' code. Only the
 // 10-car resampling tab and the playground resample on the page, with a seeded RNG.
 function mulberry32(a) {
   return () => {
@@ -491,7 +491,7 @@ async function cutHist(H, ci, barsMs, s = 1) {
 }
 
 // ════════════════════════════ 1. Resampling ════════════════════════════
-// mpg of the first 10 cars in the notes' random sample of 100 (seaborn's mpg data, pl.set_random_seed(42))
+// mpg of the first 10 cars in our random sample of 100 (seaborn's mpg data, pl.set_random_seed(42))
 const CARS = DATA.mpg.mpg.slice(0, 10); // 20.0, 34.3, 30.7, 32.0, 26.0, 19.0, 30.5, 24.3, 26.5, 16.0
 const TH = r2(mean(CARS)); // 25.93
 const RS1 = resamples(10, B, 66).map((idx) => ({ idx, m: r2(mean(idx.map((i) => CARS[i]))) }));
@@ -602,7 +602,7 @@ async function clearResample() {
 const resample = [
   {
     fresh: true,
-    cap: 'Step 1. The course notes’ mpg data: the mpg of $n = 10$ cars, the first 10 of the notes’ random sample of 100.',
+    cap: 'Step 1. The course notes’ mpg data: the mpg of $n = 10$ cars, the first 10 of our random sample of 100.',
     sub: 'This is our one random sample. The bootstrap uses it in place of the population it came from.',
     run: async () => {
       resetState();
@@ -765,7 +765,7 @@ const resample = [
 ];
 
 // ════════════════════════════ 2. Bootstrapping a slope ════════════════════════════
-// the notes' random sample of n = 100 cars: weight x (lb) and mpg y
+// our random sample of n = 100 cars: weight x (lb) and mpg y
 const M = DATA.mpg;
 const N2 = M.weight.length;
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
@@ -781,8 +781,8 @@ function fit2(idx) {
   return { idx, xs, ys, xb, yb, num, den, t1, t0: r2(yb - t1 * xb) };
 }
 const FIT2 = fit2([...Array(N2).keys()]);
-const RS2 = M.rows.map(fit2); // the notes' first 4 resamples, by their row numbers
-const CI2 = ciFrom(M.ci); // the notes' bootstrap CI
+const RS2 = M.rows.map(fit2); // the first 4 resamples, by their row numbers
+const CI2 = ciFrom(M.ci); // the bootstrap CI
 const POP = ciFrom(M.popCi); // 10,000 samples of 100 from all 398 cars
 const SP = (x, y) => [-6.0 + (x - 1500) * 0.00128, -0.2 + (y - 8) * 0.088, 0];
 function scatterAxes() {
@@ -991,7 +991,7 @@ const slope = [
   {
     fresh: true,
     cap: 'The course notes’ mpg data: a random sample of $n = 100$ cars, with weight $x$ (lb) and mpg $y$. We fit $\\hat y = \\theta_0 + \\theta_1 x$ by least squares.',
-    sub: 'The notes draw it from seaborn’s mpg data with pl.set_random_seed(42). The table lists rows 1 to 5 and row 100. The plot shows all 100 cars.',
+    sub: 'We draw it from seaborn’s mpg data with the notes’ code, pl.set_random_seed(42). Our polars version draws other cars than the notes’, so our numbers differ a little. The table lists rows 1 to 5 and row 100. The plot shows all 100 cars.',
     run: async () => {
       resetState();
       S.dots = [];
