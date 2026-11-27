@@ -5,7 +5,6 @@ import {
   Line,
   DashedLine,
   Polygon,
-  FunctionGraph,
   Rectangle,
   Create,
   FadeIn,
@@ -33,7 +32,6 @@ const C = {
   teal: '#5CD0B3',
   pink: '#D147BD',
 };
-const f2 = (x) => x.toFixed(2);
 // row pieces for "(a + b + ...)" with every term in color c
 const sumOf = (ts, c) => ['(', ...ts.flatMap((t, i) => (i ? ['+', { t: String(t), c }] : [{ t: String(t), c }])), ')'];
 
@@ -108,16 +106,6 @@ const fulcrum = (x, y, color = C.green) =>
 // rectangle with corners (x0, y0) and (x1, y1)
 const box = (x0, y0, x1, y1, color, op = 0.3) =>
   rect((x0 + x1) / 2, (y0 + y1) / 2, Math.abs(x1 - x0), Math.abs(y1 - y0), color, op, 2);
-function graph(fn, a, b, P, color = C.blue, w = 3, n = 120) {
-  return new FunctionGraph({
-    func: fn,
-    xRange: [a, b],
-    color,
-    strokeWidth: w,
-    numSamples: n,
-    axes: { coordsToPoint: (x, y) => P(x, y), getXRange: () => [a, b, (b - a) / n] },
-  });
-}
 
 // Lay out a row of separately-animatable TeX pieces, left-aligned at x.
 // pieces: string | {t, c, k}. Keyed pieces are slots that values fly into.
@@ -309,7 +297,7 @@ const BAR_H = 4.0; // world units per probability 1
 const rv = [
   {
     fresh: true,
-    cap: 'A random variable turns each outcome of a random event into a number. Let’s start with one coin toss and call the random variable $X$.',
+    cap: 'A random variable assigns a number to each outcome of a random event. In this example from the course notes, we toss one coin and call the random variable $X$.',
     run: async () => {
       resetState();
       const ttl = keep([ptitle('\\text{Outcomes}', -5.2, 3.2), ptitle('\\text{Values of } X', -1.8, 3.2)]);
@@ -356,7 +344,7 @@ const rv = [
     },
   },
   {
-    cap: 'The distribution of $X$ lists every value $X$ can take, together with its probability. Each side of a fair coin has probability 1/2, so each value of $X$ does too, and the probabilities add up to 1.',
+    cap: 'The distribution of $X$ lists each value $X$ can take and its probability. Each side of a fair coin has probability 1/2, so $X = 1$ and $X = 0$ each have probability 1/2. The probabilities add up to 1.',
     run: async () => {
       const { outs, vals } = S.coin;
       const pl = keep(
@@ -403,8 +391,8 @@ const rv = [
   },
   {
     fresh: true,
-    cap: 'Now a bigger example. There are 5 students, and the 3 in blue are data science majors. We pick a group of 3 students at random, so every group of 3 is equally likely.',
-    sub: 'Let $Y$ be the number of data science majors in the group we pick.',
+    cap: 'Suppose there are 5 students, and the 3 in blue are data science majors. We pick a group of 3 students at random, so every group of 3 is equally likely.',
+    sub: 'Let $Y$ be the number of data science majors in the group.',
     run: async () => {
       await cleanSlate();
       const ttl = keep(ptitle('\\text{The 5 students}', RX + 3.04, 3.6));
@@ -425,7 +413,7 @@ const rv = [
     },
   },
   {
-    cap: 'There are 10 possible groups of 3. For each group, $Y$ counts its blue names. That rule, from group to number, is the random variable $Y$.',
+    cap: 'There are 10 possible groups of 3. For each group, $Y$ counts the blue names. This rule from groups to numbers is the random variable $Y$.',
     run: async () => {
       const hdr = keep([
         tex('\\text{group of 3}', [GX.name + 1.3, 3.55, 0], { size: 22, color: C.grey }),
@@ -463,7 +451,7 @@ const rv = [
     },
   },
   {
-    cap: 'Every group is equally likely, so each one has probability 1/10. To get the distribution of $Y$, add up the probabilities of all groups with the same value of $Y$.',
+    cap: 'Each group has probability 1/10. To get the distribution of $Y$, add the probabilities of all groups with the same value of $Y$.',
     run: async () => {
       const ph = keep(tex('P(\\text{group})', [GX.p, 3.55, 0], { size: 20, color: C.teal }));
       await play(fadeIn(ph, 0.4));
@@ -522,7 +510,7 @@ const rv = [
     },
   },
   {
-    cap: 'We can draw the distribution as a histogram. Each bar’s area is a probability, so all the bars together have area 1.',
+    cap: 'The histogram shows the distribution of $Y$. Each bar’s area is a probability, so the total area is 1.',
     run: async () => {
       // the per-group table on the left has done its job
       const x0 = RX + 0.6,
@@ -546,7 +534,7 @@ const rv = [
     },
   },
   {
-    cap: 'Same 10 groups, a different rule: let $Z = 1$ if Ann is in the group and $Z = 0$ otherwise. A different function of the same outcomes gives a different random variable, with its own distribution.',
+    cap: 'Let $Z = 1$ if Ann is in the group and $Z = 0$ otherwise. $Z$ is a different function of the same 10 groups, so it is a different random variable with its own distribution.',
     run: async () => {
       const zh = keep(tex('Z', [GX.z, 3.55, 0], { size: 24, color: C.pink }));
       await play(fadeIn(zh, 0.4));
@@ -636,43 +624,59 @@ async function showDist(d, from) {
 }
 
 // ════════════════════════════ Expectation ════════════════════════════
-const YP = ['3/10', '6/10', '1/10'];
+// The course notes' example: X is 3, 4, 6 or 8. The number line runs 3..8, so 5 and 7 get no bar.
+const EV = [3, 4, 5, 6, 7, 8];
+const EP = [0.1, 0.2, 0, 0.4, 0, 0.3];
+const EK = [0, 1, 3, 5]; // slots that hold a value of X
+const ETERM = ['0.3', '0.8', '2.4', '2.4']; // x · P(X = x)
 
 const expectation = [
   {
     fresh: true,
-    cap: 'Back to $Y$, the number of data science majors in a random group of 3. Here is its distribution from the first tab.',
+    cap: 'This example is from the course notes. $X$ is 3, 4, 6 or 8, with these probabilities.',
     run: async () => {
       resetState();
-      S.yd = distPlot([1, 2, 3], [0.3, 0.6, 0.1], YP, -6.4, -2.0, 5.4, { scale: 5, bw: 1.2 });
-      const ttl = keep(ptitle('\\text{Distribution of } Y', -3.7, 2.9));
+      const x0 = -6.6,
+        y0 = -2.0;
+      const d = (S.xd = distPlot(
+        EV,
+        EP,
+        EP.map((q) => (q ? String(q) : null)),
+        x0,
+        y0,
+        6.6,
+        { scale: 5, bw: 0.8 },
+      ));
+      // values sit a little lower than usual, to leave room for the fulcrum; 5 and 7 are just ticks
+      d.vlab = EV.map((v, k) => tex(String(v), [d.X(k), y0 - 0.55, 0], { size: 22, color: EP[k] ? C.yellow : C.grey }));
+      const ttl = keep(ptitle('\\text{Distribution of } X', -3.3, 2.9));
       await play(fadeIn(ttl, 0.4));
-      await showDist(S.yd);
+      await showDist(d);
     },
   },
   {
-    cap: 'The expectation $\\mathbb{E}[Y]$ is a weighted average of the values of $Y$, weighted by their probabilities. First multiply each value $y$ by its probability.',
+    cap: 'The expectation $\\mathbb{E}[X]$ is the average of the values of $X$, weighted by their probabilities. First multiply each value $x$ by its probability.',
     run: async () => {
-      const f = keep(await row(['\\mathbb{E}[Y]', '=', '\\sum_y y \\cdot P(Y = y)'], RX, 2.9, { size: 30 }));
+      const f = keep(await row(['\\mathbb{E}[X]', '=', '\\sum_x x \\cdot P(X = x)'], RX, 2.9, { size: 30 }));
       await play(f.map((m) => fadeIn(m, 0.5)));
-      const d = S.yd;
+      const d = S.xd;
       S.terms = [];
-      for (let k = 0; k < 3; k++) {
+      for (const [i, k] of EK.entries()) {
         const t = keep(
           await row(
             [
-              { t: String(k + 1), k: 'y', c: C.yellow },
+              { t: String(EV[k]), k: 'x', c: C.yellow },
               '\\cdot',
-              { t: YP[k], k: 'p', c: C.teal },
+              { t: String(EP[k]), k: 'p', c: C.teal },
               '=',
-              { t: ['0.3', '1.2', '0.3'][k], k: 'v' },
+              { t: ETERM[i], k: 'v' },
             ],
-            d.X(k),
-            d.top(k) + 0.75,
-            { size: 22, align: 'center' },
+            RX + 0.4,
+            2.05 - i * 0.6,
+            { size: 24 },
           ),
         );
-        await fillRow(t, { y: d.vlab[k], p: d.plab[k] }, { last: ['v'] });
+        await fillRow(t, { x: d.vlab[k], p: d.plab[k] }, { last: ['v'] });
         S.terms.push(t.byKey('v'));
       }
     },
@@ -683,44 +687,46 @@ const expectation = [
       const r = keep(
         await row(
           [
-            '\\mathbb{E}[Y]',
+            '\\mathbb{E}[X]',
             '=',
             { t: '0.3', k: 'a' },
             '+',
-            { t: '1.2', k: 'b' },
+            { t: '0.8', k: 'b' },
             '+',
-            { t: '0.3', k: 'c' },
+            { t: '2.4', k: 'c' },
+            '+',
+            { t: '2.4', k: 'd' },
             '=',
-            { t: '1.8', k: 'v', c: C.green },
+            { t: '5.9', k: 'v', c: C.green },
           ],
           RX,
-          1.9,
-          { size: 30 },
+          -0.6,
+          { size: 30, maxW: 6.1 },
         ),
       );
-      await fillRow(r, { a: S.terms[0], b: S.terms[1], c: S.terms[2] }, { last: ['v'] });
-      S.ey = r.byKey('v');
+      await fillRow(r, { a: S.terms[0], b: S.terms[1], c: S.terms[2], d: S.terms[3] }, { last: ['v'] });
+      S.ex = r.byKey('v');
     },
   },
   {
-    cap: 'Think of the bars as weights on a seesaw. The histogram balances at 1.8: the expectation is its balance point.',
+    cap: 'If the bars were weights on a seesaw, the histogram would balance at 5.9. The expectation is the balance point of the distribution.',
     run: async () => {
-      const x = S.yd.at(1.8);
+      const x = S.xd.at(5.9);
       const f = keep(fulcrum(x, -2.02));
       await play(fadeIn(f, 0.5));
       const lb = keep(
-        await row(['\\mathbb{E}[Y]', '=', { t: '1.8', k: 'v', c: C.green }], x, -2.75, { size: 24, align: 'center' }),
+        await row(['\\mathbb{E}[X]', '=', { t: '5.9', k: 'v', c: C.green }], x, -3.25, { size: 24, align: 'center' }),
       );
-      await fillRow(lb, { v: S.ey });
-      S.eyLab = lb.byKey('v');
+      await fillRow(lb, { v: S.ex });
+      S.exLab = lb.byKey('v');
     },
   },
   {
-    cap: '$\\mathbb{E}[Y]$ is a fixed number, not a random variable. It need not be a value $Y$ can take: $Y$ is always 1, 2 or 3, never 1.8.',
-    sub: 'The same happens for the coin: $X$ is 0 or 1, but $\\mathbb{E}[X] = 1/2$.',
+    cap: '$\\mathbb{E}[X]$ is a fixed number. It need not be a possible value of $X$. Here $X$ is always 3, 4, 6 or 8, and $\\mathbb{E}[X] = 5.9$.',
+    sub: 'The coin from the first tab is the same. $X$ is 0 or 1, and $\\mathbb{E}[X] = 1/2$.',
     run: async () => {
-      await play(S.yd.vlab.map((m) => indicate(m, C.yellow)));
-      await play(indicate(S.eyLab, C.green));
+      await play(EK.map((k) => indicate(S.xd.vlab[k], C.yellow)));
+      await play(indicate(S.exLab, C.green));
       const r = keep(
         await row(
           [
@@ -738,7 +744,7 @@ const expectation = [
             { t: '1/2', k: 'v', c: C.green },
           ],
           RX,
-          0.6,
+          -1.75,
           { size: 26 },
         ),
       );
@@ -754,7 +760,7 @@ const SQ = ['25/4', '9/4', '1/4', '1/4', '9/4', '25/4']; // (x - 3.5)^2
 const variance = [
   {
     fresh: true,
-    cap: 'Roll a fair die and let $X$ be the number that comes up. Each value from 1 to 6 has probability 1/6.',
+    cap: 'Roll a fair die, as in the course notes, and let $X$ be the number that comes up. Each value from 1 to 6 has probability 1/6.',
     run: async () => {
       resetState();
       const d = (S.dd = distPlot(
@@ -798,7 +804,7 @@ const variance = [
     },
   },
   {
-    cap: 'The variance measures how far $X$ lands from its expectation, on average: $\\mathrm{Var}(X) = \\mathbb{E}[(X - \\mathbb{E}[X])^2]$. First square each value’s distance from 3.5.',
+    cap: 'The variance is the expected squared distance from the expectation, $\\mathrm{Var}(X) = \\mathbb{E}[(X - \\mathbb{E}[X])^2]$. First square each value’s distance from 3.5.',
     run: async () => {
       const h = keep(
         await row(['\\mathrm{Var}(X)', '=', '\\mathbb{E}[(X - \\mathbb{E}[X])^2]'], RX, 2.6, {
@@ -847,7 +853,7 @@ const variance = [
     },
   },
   {
-    cap: 'The variance is the expectation of these squared deviations: weight each one by its probability 1/6 and add.',
+    cap: 'Weight each squared deviation by its probability 1/6 and add. The result is the variance.',
     run: async () => {
       const pieces = ['\\mathrm{Var}(X)', '=', { t: '1/6', k: 'p', c: C.teal }, '\\cdot', '('];
       SQ.forEach((t, k) => pieces.push(...(k ? ['+'] : []), { t, k: 's' + k, c: C.gold }));
@@ -860,7 +866,7 @@ const variance = [
     },
   },
   {
-    cap: 'A shortcut gives the same answer: $\\mathrm{Var}(X) = \\mathbb{E}[X^2] - (\\mathbb{E}[X])^2$.',
+    cap: 'The shortcut $\\mathrm{Var}(X) = \\mathbb{E}[X^2] - (\\mathbb{E}[X])^2$ gives the same answer.',
     run: async () => {
       const h = keep(
         await row(['\\mathrm{Var}(X)', '=', '\\mathbb{E}[X^2] - (\\mathbb{E}[X])^2'], RX, -0.6, {
@@ -928,7 +934,7 @@ const variance = [
     },
   },
   {
-    cap: 'Both routes give $\\mathrm{Var}(X) = 35/12$. The standard deviation $\\mathrm{SD}(X)$ is its square root, in the same units as $X$.',
+    cap: 'Both ways give $\\mathrm{Var}(X) = 35/12$. The standard deviation $\\mathrm{SD}(X)$ is the square root of the variance. It has the same units as $X$.',
     run: async () => {
       await play(indicate(S.v1, C.gold), indicate(S.v2, C.gold));
       const r = keep(
@@ -960,8 +966,8 @@ const S2 = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const sums = [
   {
     fresh: true,
-    cap: 'Scaling $X$ by $a$ and shifting it by $b$ does the same to its expectation. The variance ignores the shift and scales by $a^2$.',
-    sub: 'A shift moves the whole distribution without changing its spread. Scaling by $a$ multiplies every deviation by $a$, so every squared deviation by $a^2$.',
+    cap: 'Scaling $X$ by $a$ and shifting it by $b$ scales and shifts its expectation the same way. The shift does not change the variance, and the scaling multiplies it by $a^2$.',
+    sub: 'A shift moves the whole distribution without changing its spread. Scaling by $a$ multiplies every deviation by $a$, so it multiplies every squared deviation by $a^2$.',
     run: async () => {
       resetState();
       const a = { t: 'a', c: C.gold },
@@ -984,7 +990,7 @@ const sums = [
     },
   },
   {
-    cap: 'Now roll two fair dice, $X_1$ and $X_2$. They are i.i.d.: independent, each with the same distribution as one die. Compare doubling one die, $2X_1$, with adding two dice, $X_1 + X_2$.',
+    cap: 'Roll two fair dice, $X_1$ and $X_2$, as in the course notes. They are i.i.d., meaning independent and with the same distribution. We compare $2X_1$ with $X_1 + X_2$.',
     sub: 'Both have expectation 7.',
     run: async () => {
       const g = (S.g = keep(
@@ -1047,8 +1053,8 @@ const sums = [
     },
   },
   {
-    cap: 'The variances differ. Doubling scales the variance by $2^2 = 4$. For two independent dice, the variances simply add.',
-    sub: 'In general $\\mathrm{Var}(X_1 + X_2) = \\mathrm{Var}(X_1) + \\mathrm{Var}(X_2) + 2\\,\\mathrm{Cov}(X_1, X_2)$, and the covariance of independent variables is 0.',
+    cap: 'The variances are different. Doubling multiplies the variance by $2^2 = 4$. The dice are independent, so the variances of $X_1$ and $X_2$ add.',
+    sub: 'In general $\\mathrm{Var}(X_1 + X_2) = \\mathrm{Var}(X_1) + \\mathrm{Var}(X_2) + 2\\,\\mathrm{Cov}(X_1, X_2)$. Independent variables have covariance 0.',
     run: async () => {
       const v = S.g.byKey('v');
       const L = keep(
@@ -1094,8 +1100,8 @@ const sums = [
     },
   },
   {
-    cap: 'The exact distributions. $2X_1$ puts probability 1/6 on six far-apart values. $X_1 + X_2$ piles up near 7, because a high roll on one die is often balanced by a low roll on the other.',
-    sub: 'Both balance at 7, but $X_1 + X_2$ has half the variance.',
+    cap: '$2X_1$ has probability 1/6 on each of 2, 4, …, 12. $X_1 + X_2$ is 12 only when both dice show 6, so values far from 7 are less likely.',
+    sub: 'Both balance at 7. $X_1 + X_2$ has half the variance of $2X_1$.',
     run: async () => {
       const cnt = (s) => 6 - Math.abs(s - 7); // pairs (x1, x2) with x1 + x2 = s
       const dL = distPlot(
@@ -1134,7 +1140,7 @@ const sums = [
 const binomial = [
   {
     fresh: true,
-    cap: 'A Bernoulli random variable is 1 with probability $p$ and 0 otherwise: $X \\sim \\mathrm{Bernoulli}(p)$. For example, $Z$ from the first tab (is Ann in the group?) has $p = 0.6$.',
+    cap: 'A Bernoulli random variable is 1 with probability $p$ and 0 otherwise. We write $X \\sim \\mathrm{Bernoulli}(p)$. For example, $Z$ from the first tab (is Ann in the group?) has $p = 0.6$.',
     run: async () => {
       resetState();
       S.bd = distPlot([0, 1], [0.4, 0.6], ['0.4', '0.6'], -6.4, 0.3, 4.0, { bw: 1.2, color: C.pink });
@@ -1167,7 +1173,7 @@ const binomial = [
     },
   },
   {
-    cap: 'Its expectation is just $p$.',
+    cap: 'The expectation of a Bernoulli random variable is $p$.',
     run: async () => {
       const d = S.bd;
       const r = keep(
@@ -1197,7 +1203,7 @@ const binomial = [
     },
   },
   {
-    cap: 'Since $0^2 = 0$ and $1^2 = 1$, $X^2 = X$, so $\\mathbb{E}[X^2] = p$ too. The shortcut then gives $\\mathrm{Var}(X) = p - p^2 = p(1-p)$.',
+    cap: 'Since $0^2 = 0$ and $1^2 = 1$, $X^2 = X$, so $\\mathbb{E}[X^2] = p$. The shortcut gives $\\mathrm{Var}(X) = p - p^2 = p(1-p)$.',
     run: async () => {
       const d = S.bd;
       const r = keep(
@@ -1248,8 +1254,8 @@ const binomial = [
     },
   },
   {
-    cap: 'Now pick a student 3 times, with replacement. Let $X_i = 1$ if pick $i$ is a data science major: 3 of the 5 students are, so each $X_i \\sim \\mathrm{Bernoulli}(0.6)$. The picks are independent.',
-    sub: 'Their sum $Y$ counts the data science majors: $Y \\sim \\mathrm{Binomial}(n, p)$ with $n = 3$, $p = 0.6$. (The first tab’s $Y$ picked without replacement, so its picks were not independent, and it is not binomial.)',
+    cap: 'Suppose we pick a student 3 times, with replacement. Let $X_i = 1$ if pick $i$ is a data science major. Since 3 of the 5 students are, each $X_i \\sim \\mathrm{Bernoulli}(0.6)$, and the picks are independent.',
+    sub: 'Their sum $Y$ counts the data science majors, so $Y \\sim \\mathrm{Binomial}(n, p)$ with $n = 3$ and $p = 0.6$. The first tab’s $Y$ picked without replacement, so its picks were dependent and it is not binomial.',
     run: async () => {
       const r = keep(
         await row(
@@ -1267,7 +1273,7 @@ const binomial = [
     },
   },
   {
-    cap: 'By linearity, the expectation of a sum is the sum of the expectations: $\\mathbb{E}[Y] = n p$.',
+    cap: 'The expectation of a sum is the sum of the expectations, so $\\mathbb{E}[Y] = n p$.',
     run: async () => {
       const r = keep(
         await row(
@@ -1295,8 +1301,8 @@ const binomial = [
     },
   },
   {
-    cap: 'Because the $X_i$ are independent, their variances add too: $\\mathrm{Var}(Y) = n p(1-p)$.',
-    sub: 'Check: $n p = 3 \\cdot 0.6 = 1.8$ and $n p(1-p) = 3 \\cdot 0.6 \\cdot 0.4 = 0.72$.',
+    cap: 'The $X_i$ are independent, so their variances add too, and $\\mathrm{Var}(Y) = n p(1-p)$.',
+    sub: 'Here $n p = 3 \\cdot 0.6 = 1.8$ and $n p(1-p) = 3 \\cdot 0.6 \\cdot 0.4 = 0.72$.',
     run: async () => {
       const r = keep(
         await row(
@@ -1328,11 +1334,13 @@ const binomial = [
 // ════════════════════════════ Covariance ════════════════════════════
 const PC = (x, y) => [-6.0 + x * 1.15, -3.2 + y * 1.15, 0];
 const CPTS = [
-  [1, 1, '2.25'],
-  [2, 3, '-0.25'],
-  [3, 2, '-0.25'],
-  [4, 4, '2.25'],
-]; // x, y, (x - 2.5)(y - 2.5)
+  [1, 1],
+  [2, 3],
+  [3, 2],
+  [4, 4],
+];
+const CPTS_DOWN = CPTS.map(([x, y]) => [x, 5 - y]); // mirrored: (1, 4), (2, 2), (3, 3), (4, 1)
+const num = (v) => String(+v.toFixed(2)); // -1.5, 0.5, 2.25
 const P2 = (x, y) => [-4.0 + x * 1.8, -2.6 + y * 2.4, 0];
 const CPTS2 = [
   [-1, 1, '-1/3'],
@@ -1343,48 +1351,171 @@ const CPTS2 = [
 const covBox = (P, mx, my, x, y) =>
   box(P(mx, my)[0], P(mx, my)[1], P(x, y)[0], P(x, y)[1], (x - mx) * (y - my) > 0 ? C.green : C.red);
 
+// axes, the 4 points, both means (2.5 for every example here) and the dashed lines through them
+async function covSetup(pts) {
+  const ax = keep([
+    line(PC(0, 0), PC(4.7, 0), C.grey, 2),
+    line(PC(0, 0), PC(0, 4.7), C.grey, 2),
+    ...[1, 2, 3, 4].map((t) => tex(String(t), [PC(t, 0)[0], PC(t, 0)[1] - 0.3, 0], { size: 20, color: C.yellow })),
+    ...[1, 2, 3, 4].map((t) => tex(String(t), [PC(0, t)[0] - 0.3, PC(0, t)[1], 0], { size: 20, color: C.blue })),
+    tex('x', [PC(4.7, 0)[0] + 0.25, PC(0, 0)[1], 0], { size: 22, color: C.grey }),
+    tex('y', [PC(0, 0)[0], PC(0, 4.7)[1] + 0.25, 0], { size: 22, color: C.grey }),
+    ptitle('(X, Y) \\text{: 4 pairs, probability } 1/4 \\text{ each}', -3.7, 2.95),
+  ]);
+  await play(ax.map((m) => fadeIn(m, 0.4)));
+  const dots = keep(pts.map(([x, y]) => dot(PC(x, y), C.white, 0.1)));
+  await play(dots.map((m) => fadeIn(m, 0.4)));
+  const mean = (lhs, vals, c, y) =>
+    row(
+      [lhs, '=', { t: '1/4', c: C.teal }, '\\cdot', ...sumOf(vals, c), '=', { t: '2.5', k: 'v', c: C.green }],
+      RX,
+      y,
+      { size: 24 },
+    );
+  const ex = keep(
+    await mean(
+      '\\mathbb{E}[X]',
+      pts.map((p) => p[0]),
+      C.yellow,
+      3.3,
+    ),
+  );
+  await fillRow(ex, {}, { last: ['v'] });
+  const ey = keep(
+    await mean(
+      '\\mathbb{E}[Y]',
+      pts.map((p) => p[1]),
+      C.blue,
+      2.75,
+    ),
+  );
+  await fillRow(ey, {}, { last: ['v'] });
+  const ml = keep([dline(PC(2.5, 0), PC(2.5, 4.6), C.green, 2), dline(PC(0, 2.5), PC(4.6, 2.5), C.green, 2)]);
+  const mx = keep(tex('2.5', [PC(2.5, 0)[0], PC(0, 0)[1] - 0.3, 0], { size: 20, color: C.green }));
+  const my = keep(tex('2.5', [PC(0, 0)[0] - 0.3, PC(0, 2.5)[1], 0], { size: 20, color: C.green }));
+  await play(ml.map((m) => create(m, 0.5)));
+  await fly([
+    [ex.byKey('v'), mx],
+    [ey.byKey('v'), my],
+  ]);
+}
+
+// tint the 4 quadrants around the means: + where both deviations have the same sign, − where they differ
+async function covQuadrants() {
+  const [x0, y0] = PC(2.5, 2.5);
+  const tint = [],
+    sign = [];
+  for (const [sx, sy, lx, ly] of [
+    [1, 1, 3.3, 4.3],
+    [-1, 1, 0.8, 4.3],
+    [-1, -1, 1.7, 0.5],
+    [1, -1, 4.2, 0.5],
+  ]) {
+    const [x1, y1] = PC(sx > 0 ? 4.6 : 0, sy > 0 ? 4.6 : 0);
+    const col = sx * sy > 0 ? C.green : C.red;
+    tint.push(rect((x0 + x1) / 2, (y0 + y1) / 2, Math.abs(x1 - x0), Math.abs(y1 - y0), col, 0.1, 0));
+    sign.push(tex(sx * sy > 0 ? '+' : '-', PC(lx, ly), { size: 40, color: col }));
+  }
+  keep(tint, sign);
+  await play(tint.map((m) => fadeIn(m, 0.5)));
+  await play(sign.map((m) => fadeIn(m, 0.4)));
+}
+
+// one row per point: (x − 2.5)(y − 2.5) = (dx)(dy) = product; the product then flies onto its rectangle
+async function covProducts(pts, y0) {
+  const labs = [];
+  for (const [i, [x, y]] of pts.entries()) {
+    const dx = x - 2.5,
+      dy = y - 2.5,
+      v = num(dx * dy),
+      col = dx * dy > 0 ? C.green : C.red;
+    const r = keep(
+      await row(
+        [
+          '(',
+          { t: String(x), c: C.yellow },
+          '-',
+          { t: '2.5', c: C.green },
+          ')(',
+          { t: String(y), c: C.blue },
+          '-',
+          { t: '2.5', c: C.green },
+          ')',
+          '=',
+          '(',
+          { t: num(dx), k: 'dx', c: C.yellow },
+          ')(',
+          { t: num(dy), k: 'dy', c: C.blue },
+          ')',
+          '=',
+          { t: v, k: 'v', c: col },
+        ],
+        RX,
+        y0 - i * 0.5,
+        { size: 22, maxW: 6.2 },
+      ),
+    );
+    await fillRow(r, {}, { last: ['dx', 'dy', 'v'] });
+    const bx = keep(covBox(PC, 2.5, 2.5, x, y));
+    const big = Math.abs(dx) > 1;
+    const at = big
+      ? [(PC(x, y)[0] + PC(2.5, 2.5)[0]) / 2, (PC(x, y)[1] + PC(2.5, 2.5)[1]) / 2, 0]
+      : [PC(x, y)[0] + (dx < 0 ? -0.45 : 0.45), PC(x, y)[1] + (dy > 0 ? 0.22 : -0.22), 0];
+    const lb = keep(tex(v, at, { size: big ? 20 : 17, color: col }));
+    await play(create(bx, 0.5));
+    await fly([[r.byKey('v'), lb]], 0.7);
+    labs.push(lb);
+  }
+  return labs;
+}
+
+// Cov(X, Y) = 1/4 · (sum of the products), each product flown in from its rectangle
+async function covSum(pts, labs, y) {
+  const ps = pts.map(([x, y]) => (x - 2.5) * (y - 2.5));
+  const terms = ps.flatMap((p, i) => {
+    const t = { t: num(p), k: 't' + i, c: p > 0 ? C.green : C.red };
+    return [...(i ? ['+'] : []), ...(p < 0 ? ['(', t, ')'] : [t])];
+  });
+  const r = keep(
+    await row(
+      [
+        '\\mathrm{Cov}(X, Y)',
+        '=',
+        { t: '1/4', c: C.teal },
+        '\\cdot',
+        '(',
+        ...terms,
+        ')',
+        '=',
+        { t: num(ps.reduce((s, p) => s + p, 0) / 4), k: 'v', c: C.purple },
+      ],
+      RX,
+      y,
+      { size: 22, maxW: 6.3 },
+    ),
+  );
+  await fillRow(r, Object.fromEntries(labs.map((l, i) => ['t' + i, l])), { last: ['v'] });
+  return r.byKey('v');
+}
+
 const covariance = [
   {
     fresh: true,
-    cap: 'Two random variables at once. The pair $(X, Y)$ is one of these 4 points, each with probability 1/4.',
+    cap: 'Suppose the pair $(X, Y)$ is one of these 4 points, each with probability 1/4.',
     run: async () => {
       resetState();
-      const ax = keep([
-        line(PC(0, 0), PC(4.7, 0), C.grey, 2),
-        line(PC(0, 0), PC(0, 4.7), C.grey, 2),
-        ...[1, 2, 3, 4].map((t) => tex(String(t), [PC(t, 0)[0], PC(t, 0)[1] - 0.3, 0], { size: 20, color: C.yellow })),
-        ...[1, 2, 3, 4].map((t) => tex(String(t), [PC(0, t)[0] - 0.3, PC(0, t)[1], 0], { size: 20, color: C.blue })),
-        tex('x', [PC(4.7, 0)[0] + 0.25, PC(0, 0)[1], 0], { size: 22, color: C.grey }),
-        tex('y', [PC(0, 0)[0], PC(0, 4.7)[1] + 0.25, 0], { size: 22, color: C.grey }),
-        ptitle('(X, Y) \\text{: 4 pairs, probability } 1/4 \\text{ each}', -3.7, 2.95),
-      ]);
-      await play(ax.map((m) => fadeIn(m, 0.4)));
-      const pts = keep(CPTS.map(([x, y]) => dot(PC(x, y), C.white, 0.1)));
-      await play(pts.map((m) => fadeIn(m, 0.4)));
-      const mean = (lhs, vals, c, y) =>
-        row(
-          [lhs, '=', { t: '1/4', c: C.teal }, '\\cdot', ...sumOf(vals, c), '=', { t: '2.5', k: 'v', c: C.green }],
-          RX,
-          y,
-          { size: 24 },
-        );
-      const ex = keep(await mean('\\mathbb{E}[X]', [1, 2, 3, 4], C.yellow, 3.3));
-      await fillRow(ex, {}, { last: ['v'] });
-      const ey = keep(await mean('\\mathbb{E}[Y]', [1, 3, 2, 4], C.blue, 2.75));
-      await fillRow(ey, {}, { last: ['v'] });
-      const ml = keep([dline(PC(2.5, 0), PC(2.5, 4.6), C.green, 2), dline(PC(0, 2.5), PC(4.6, 2.5), C.green, 2)]);
-      const mx = keep(tex('2.5', [PC(2.5, 0)[0], PC(0, 0)[1] - 0.3, 0], { size: 20, color: C.green }));
-      const my = keep(tex('2.5', [PC(0, 0)[0] - 0.3, PC(0, 2.5)[1], 0], { size: 20, color: C.green }));
-      await play(ml.map((m) => create(m, 0.5)));
-      await fly([
-        [ex.byKey('v'), mx],
-        [ey.byKey('v'), my],
-      ]);
+      await covSetup(CPTS);
     },
   },
   {
-    cap: 'Covariance multiplies the two deviations from the means: $\\mathrm{Cov}(X, Y) = \\mathbb{E}[(X - \\mathbb{E}[X])(Y - \\mathbb{E}[Y])]$. Each product is the signed area of a rectangle from the means to the point.',
-    sub: 'Green: both deviations have the same sign, so the product is positive. Red: opposite signs, negative.',
+    cap: 'Suppose $x$ and $y$ are both above their means, or both below. Then the product $(x - \\mathbb{E}[X])(y - \\mathbb{E}[Y])$ is positive. If one is above and the other is below, the product is negative.',
+    run: async () => {
+      await covQuadrants();
+    },
+  },
+  {
+    cap: 'Suppose we multiply the two deviations of each point. The product is the signed area of the rectangle from the means to the point.',
+    sub: 'Covariance is the expectation of this product: $\\mathrm{Cov}(X, Y) = \\mathbb{E}[(X - \\mathbb{E}[X])(Y - \\mathbb{E}[Y])]$.',
     run: async () => {
       const h = keep(
         await row(['\\mathrm{Cov}(X, Y)', '=', '\\mathbb{E}[(X - \\mathbb{E}[X])(Y - \\mathbb{E}[Y])]'], RX, 1.95, {
@@ -1393,79 +1524,17 @@ const covariance = [
         }),
       );
       await play(h.map((m) => fadeIn(m, 0.4)));
-      S.clab = [];
-      for (const [i, [x, y, v]] of CPTS.entries()) {
-        const col = v[0] === '-' ? C.red : C.green;
-        const r = keep(
-          await row(
-            [
-              '(',
-              { t: String(x), c: C.yellow },
-              '-',
-              { t: '2.5', c: C.green },
-              ')(',
-              { t: String(y), c: C.blue },
-              '-',
-              { t: '2.5', c: C.green },
-              ')',
-              '=',
-              { t: v, k: 'v', c: col },
-            ],
-            RX + (i % 2) * 3.15,
-            1.35 - Math.floor(i / 2) * 0.55,
-            { size: 20, maxW: 3.0 },
-          ),
-        );
-        await fillRow(r, {}, { last: ['v'] });
-        const bx = keep(covBox(PC, 2.5, 2.5, x, y));
-        const big = Math.abs(x - 2.5) > 1;
-        const at = big
-          ? [(PC(x, y)[0] + PC(2.5, 2.5)[0]) / 2, (PC(x, y)[1] + PC(2.5, 2.5)[1]) / 2, 0]
-          : [PC(x, y)[0] + (x < 2.5 ? -0.45 : 0.45), PC(x, y)[1] + (y > 2.5 ? 0.22 : -0.22), 0];
-        const lb = keep(tex(v, at, { size: big ? 20 : 17, color: col }));
-        await play(create(bx, 0.5));
-        await fly([[r.byKey('v'), lb]], 0.7);
-        S.clab.push(lb);
-      }
+      S.clab = await covProducts(CPTS, 1.35);
     },
   },
   {
-    cap: 'Covariance is the expectation of these products. The big green rectangles win, so the covariance is positive: $X$ and $Y$ tend to be large together.',
+    cap: 'Suppose we average the four products, each with probability 1/4. The result is $\\mathrm{Cov}(X, Y) = 1$. It is positive because the two large products are positive.',
     run: async () => {
-      const r = keep(
-        await row(
-          [
-            '\\mathrm{Cov}(X, Y)',
-            '=',
-            { t: '1/4', c: C.teal },
-            '\\cdot',
-            '(',
-            { t: '2.25', k: 'a', c: C.green },
-            '+',
-            '(',
-            { t: '-0.25', k: 'b', c: C.red },
-            ')',
-            '+',
-            '(',
-            { t: '-0.25', k: 'c', c: C.red },
-            ')',
-            '+',
-            { t: '2.25', k: 'd', c: C.green },
-            ')',
-            '=',
-            { t: '1', k: 'v', c: C.purple },
-          ],
-          RX,
-          0.15,
-          { size: 22, maxW: 6.3 },
-        ),
-      );
-      await fillRow(r, { a: S.clab[0], b: S.clab[1], c: S.clab[2], d: S.clab[3] }, { last: ['v'] });
-      S.cov = r.byKey('v');
+      S.cov = await covSum(CPTS, S.clab, -0.75);
     },
   },
   {
-    cap: 'Correlation divides by both standard deviations: $r(X, Y) = \\mathrm{Cov}(X, Y) / (\\mathrm{SD}(X)\\,\\mathrm{SD}(Y))$. It has no units and is always between $-1$ and $1$.',
+    cap: 'Suppose we divide the covariance by both standard deviations. The result is the correlation $r(X, Y)$. It has no units and is always between $-1$ and $1$.',
     sub: 'Here $\\mathrm{SD}(X)\\,\\mathrm{SD}(Y) = \\sqrt{1.25} \\cdot \\sqrt{1.25} = 1.25$, since $X$ and $Y$ have the same variance.',
     run: async () => {
       // X and Y take the same values 1..4, so they have the same variance; the sum is split over two lines
@@ -1475,15 +1544,13 @@ const covariance = [
         await row(
           ['\\mathrm{Var}(X)', '=', { t: '1/4', c: C.teal }, '\\cdot', '(', ...dev([1, 2]).slice(1)],
           RX,
-          -0.6,
-          {
-            size: 22,
-          },
+          -1.45,
+          { size: 22 },
         ),
       );
       await fillRow(v1);
       const v = keep(
-        await row([...dev([3, 4]), ')', '=', { t: '1.25', k: 'v', c: C.gold }], RX + 1.75, -1.15, { size: 22 }),
+        await row([...dev([3, 4]), ')', '=', { t: '1.25', k: 'v', c: C.gold }], RX + 1.75, -2.0, { size: 22 }),
       );
       await fillRow(v, {}, { last: ['v'] });
       const r = keep(
@@ -1500,7 +1567,7 @@ const covariance = [
             { t: '0.8', k: 'v', c: C.pink },
           ],
           RX,
-          -2.0,
+          -2.8,
           { size: 26, maxW: 6.1 },
         ),
       );
@@ -1509,7 +1576,38 @@ const covariance = [
   },
   {
     fresh: true,
-    cap: 'Is covariance 0 the same as independence? Let $X$ be $-1$, $0$ or $1$, each with probability 1/3, and let $Y = X^2$.',
+    cap: 'Suppose instead the points are (1, 4), (2, 2), (3, 3) and (4, 1). They trend downward, so the large products are negative and the covariance is negative.',
+    sub: '$X$ and $Y$ take the values 1 to 4 as before, so $\\mathrm{SD}(X)\\,\\mathrm{SD}(Y) = 1.25$ again.',
+    run: async () => {
+      await cleanSlate();
+      await covSetup(CPTS_DOWN);
+      await covQuadrants();
+      const labs = await covProducts(CPTS_DOWN, 1.95);
+      const cov = await covSum(CPTS_DOWN, labs, -0.2);
+      const r = keep(
+        await row(
+          [
+            'r(X, Y)',
+            '=',
+            '\\frac{\\mathrm{Cov}(X, Y)}{\\mathrm{SD}(X)\\,\\mathrm{SD}(Y)}',
+            '=',
+            { t: '-1', k: 'a', c: C.purple },
+            '/',
+            { t: '1.25', c: C.gold },
+            '=',
+            { t: '-0.8', k: 'v', c: C.pink },
+          ],
+          RX,
+          -1.3,
+          { size: 26, maxW: 6.1 },
+        ),
+      );
+      await fillRow(r, { a: cov }, { last: ['v'] });
+    },
+  },
+  {
+    fresh: true,
+    cap: 'Suppose $X$ is $-1$, $0$ or $1$, each with probability 1/3, and $Y = X^2$. We check whether covariance 0 means independence.',
     run: async () => {
       await cleanSlate();
       const ax = keep([
@@ -1548,8 +1646,8 @@ const covariance = [
     },
   },
   {
-    cap: 'The red and green rectangles cancel, so $\\mathrm{Cov}(X, Y) = 0$: $X$ and $Y$ are uncorrelated. But they are not independent, since $Y = X^2$ is fixed once we know $X$.',
-    sub: 'Independent variables always have covariance 0, but covariance 0 does not make variables independent.',
+    cap: 'Suppose we add up the three products. The red and green rectangles cancel, so $\\mathrm{Cov}(X, Y) = 0$. $X$ and $Y$ are still dependent, because $Y = X^2$ is determined by $X$.',
+    sub: 'If $X$ and $Y$ are independent, then $\\mathrm{Cov}(X, Y) = 0$. The converse does not hold.',
     run: async () => {
       const labs = [];
       for (const [i, [x, y, v]] of CPTS2.entries()) {
@@ -1619,105 +1717,6 @@ const covariance = [
   },
 ];
 
-// ════════════════════════════ Playground ════════════════════════════
-const slider = (id, label, min, max, step, val) =>
-  `<label>${label} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><span class="val" id="${id}-v"></span></label>`;
-const hc = (c, s) => `<span style="color:${c}">${s}</span>`;
-function dynSet(objs) {
-  (S.dyn || []).forEach((m) => scene.remove(m));
-  S.dyn = objs.flat(Infinity).filter(Boolean);
-  scene.add(...S.dyn);
-  scene.render();
-}
-
-const PB = (p, v) => [0.9 + p * 5.4, -2.6 + v * 14, 0]; // the p(1-p) plot
-const BX = (k) => -6.2 + (k + 0.5) * 2.2; // bars for 0 and 1
-const BH = 3.8; // bar height per unit probability
-function pgBernRedraw() {
-  const p = S.pb.p,
-    q = 1 - p,
-    v = p * q;
-  dynSet([
-    q > 0 ? rect(BX(0), -2.6 + (q * BH) / 2, 1.3, q * BH, C.pink, 0.75) : null,
-    p > 0 ? rect(BX(1), -2.6 + (p * BH) / 2, 1.3, p * BH, C.pink, 0.75) : null,
-    dline(PB(p, 0), PB(p, v), C.white, 1.5),
-    dot(PB(p, v), C.gold, 0.11),
-  ]);
-  const t = (s) => hc(C.teal, `$${s}$`);
-  hud([
-    { x: -6.4, y: 3.3, html: `$P(X = 1) = p = $ ${t(f2(p))}`, size: 17 },
-    { x: -6.4, y: 2.75, html: `$P(X = 0) = 1 - p = 1 - $ ${t(f2(p))} $=$ ${t(f2(q))}`, size: 17 },
-    { x: 0.9, y: 3.3, html: `$\\mathbb{E}[X] = p = $ ${t(f2(p))}`, size: 17 },
-    {
-      x: 0.9,
-      y: 2.75,
-      html: `$\\mathrm{Var}(X) = p(1-p) = $ ${t(f2(p))} $\\cdot$ ${t(f2(q))} $=$ ${hc(C.gold, `$${+v.toFixed(4)}$`)}`,
-      size: 17,
-    },
-    { x: BX(0), y: -2.6 + q * BH + 0.3, align: 'c', html: t(f2(q)), size: 16 },
-    { x: BX(1), y: -2.6 + p * BH + 0.3, align: 'c', html: t(f2(p)), size: 16 },
-  ]);
-  const e = $('pb-p-v');
-  if (e) e.textContent = f2(p);
-}
-const PG_BERN = {
-  id: 'pg-bernoulli',
-  name: 'Bernoulli variance',
-  group: 'Playgrounds',
-  steps: [
-    {
-      cap: 'Move $p$. The variance $p(1-p)$ is 0 when $X$ is certain, and largest at $p = 0.5$.',
-      controls: `<div class="ctl">${slider('pb-p', '$p$', 0, 1, 0.01, 0.3)}</div>`,
-      run: async () => {
-        resetState();
-        scene.add(
-          line([-6.2, -2.6, 0], [-1.8, -2.6, 0], C.grey, 2),
-          tex('0', [BX(0), -2.9, 0], { size: 22, color: C.yellow }),
-          tex('1', [BX(1), -2.9, 0], { size: 22, color: C.yellow }),
-          ptitle('X \\sim \\mathrm{Bernoulli}(p)', -4.0, 1.95),
-          line(PB(0, 0), PB(1.05, 0), C.grey, 2),
-          line(PB(0, 0), PB(0, 0.28), C.grey, 2),
-          ...[0, 0.5, 1].map((x) => tex(String(x), [PB(x, 0)[0], -2.9, 0], { size: 20 })),
-          tex('p', [PB(1.05, 0)[0] + 0.25, -2.6, 0], { size: 22, color: C.grey }),
-          tex('0.25', [PB(0, 0.25)[0] - 0.4, PB(0, 0.25)[1], 0], { size: 20 }),
-          graph(
-            (x) => x * (1 - x),
-            0,
-            1,
-            (x, y) => PB(x, y),
-            C.gold,
-          ),
-          dline(PB(0.5, 0), PB(0.5, 0.25), C.grey, 1.5),
-          dline(PB(0, 0.25), PB(0.5, 0.25), C.grey, 1.5),
-          ptitle('\\mathrm{Var}(X) = p(1-p)', PB(0.5, 0)[0], 1.95),
-          ...(await row(
-            [
-              '\\text{largest at } p = 0.5\\text{: }',
-              { t: '0.5', c: C.teal },
-              '\\cdot',
-              { t: '0.5', c: C.teal },
-              '=',
-              { t: '0.25', c: C.gold },
-            ],
-            PB(0.5, 0)[0],
-            PB(0, 0.25)[1] + 0.35,
-            { size: 20, align: 'center' },
-          )),
-        );
-        S.pb = { p: 0.3 };
-        S.redraw = pgBernRedraw;
-      },
-      bind: () => {
-        $('pb-p').oninput = (e) => {
-          S.pb.p = +e.target.value;
-          pgBernRedraw();
-        };
-        renderMathInElement($('ctl'), KOPTS);
-      },
-    },
-  ],
-};
-
 const SECTIONS = [
   { id: 'rv', name: 'Random variables', group: 'Step by step', steps: rv },
   { id: 'expectation', name: 'Expectation', group: 'Step by step', steps: expectation },
@@ -1725,7 +1724,6 @@ const SECTIONS = [
   { id: 'sums', name: 'Sums of random variables', group: 'Step by step', steps: sums },
   { id: 'binomial', name: 'Bernoulli & Binomial', group: 'Step by step', steps: binomial },
   { id: 'covariance', name: 'Covariance & correlation', group: 'Step by step', steps: covariance },
-  PG_BERN,
 ];
 
 // ════════════════════════════ pointer ════════════════════════════
