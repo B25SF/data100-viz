@@ -1235,7 +1235,7 @@ const CLUSTERING_SECTIONS = [
         },
       },
       {
-        cap: 'Silhouette of F: average distance to its own cluster ($A$) vs. to the other cluster ($B$).',
+        cap: 'Silhouette of F: average distance to its own cluster ($a$) vs. to the other cluster ($b$).',
         ans: '$S \\approx -0.41 < 0$ → F is closer to the other cluster; probably misassigned',
         run: async () => {
           await clearWork();
@@ -1258,7 +1258,7 @@ const CLUSTERING_SECTIONS = [
           const rA = keep(
             await row(
               [
-                { t: 'A', c: C.red },
+                { t: 'a', c: C.red },
                 '=',
                 '\\tfrac12\\big(',
                 { t: '\\sqrt{20}', k: 'A', c: C.red },
@@ -1294,7 +1294,7 @@ const CLUSTERING_SECTIONS = [
           const rB = keep(
             await row(
               [
-                { t: 'B', c: C.blue },
+                { t: 'b', c: C.blue },
                 '=',
                 '\\tfrac13\\big(',
                 { t: '\\sqrt{2}', k: 'B', c: C.blue },
@@ -1322,7 +1322,7 @@ const CLUSTERING_SECTIONS = [
           );
           await play(write(rB.byKey('v'), 0.4));
           // S
-          const def = keep(await texL('S = \\dfrac{B - A}{\\max(A,\\,B)}', 1.4, 0.65, { size: 30 }));
+          const def = keep(await texL('S = \\dfrac{b - a}{\\max(a,\\,b)}', 1.4, 0.65, { size: 30 }));
           await play(write(def[0], 0.6));
           const rS = keep(
             await row(
@@ -1354,7 +1354,7 @@ const CLUSTERING_SECTIONS = [
             0.8,
           );
           await play(write(rS.byKey('v'), 0.5));
-          const note = keep(await texL('B < A \\;\\Rightarrow\\; S < 0', 1.4, -1.45, { size: 30, color: C.yellow }));
+          const note = keep(await texL('b < a \\;\\Rightarrow\\; S < 0', 1.4, -1.45, { size: 30, color: C.yellow }));
           await play(write(note[0], 0.5), indicate(S.pts.F.dot));
           S.silF = { a: rA.byKey('v'), b: rB.byKey('v'), s: rS.byKey('v') };
         },
@@ -3292,9 +3292,9 @@ async function silTable(groups, fromF) {
   if (S.silTab) scene.remove(...S.silTab.all);
   const hdr = [
     tex('\\text{point}', [SIL_X.n, 3.55, 0], { size: 20, color: C.grey }),
-    tex('A', [SIL_X.A, 3.55, 0], { size: 26, color: C.grey }),
-    tex('B', [SIL_X.B, 3.55, 0], { size: 26, color: C.grey }),
-    tex('S = \\frac{B-A}{\\max(A,B)}', [SIL_X.S, 3.55, 0], { size: 20, color: C.yellow }),
+    tex('a', [SIL_X.A, 3.55, 0], { size: 26, color: C.grey }),
+    tex('b', [SIL_X.B, 3.55, 0], { size: 26, color: C.grey }),
+    tex('S = \\frac{b-a}{\\max(a,b)}', [SIL_X.S, 3.55, 0], { size: 20, color: C.yellow }),
   ];
   const rows = {};
   order.forEach((p, i) => {
