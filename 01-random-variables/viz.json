@@ -6,7 +6,6 @@
     { "id": "variance", "name": "Variance", "group": "Step by step" },
     { "id": "sums", "name": "Sums", "group": "Step by step" },
     { "id": "binomial", "name": "Bernoulli & Binomial", "group": "Step by step" },
-    { "id": "covariance", "name": "Covariance", "group": "Step by step" },
-    { "id": "pg-bernoulli", "name": "Bernoulli", "group": "Playgrounds" }
+    { "id": "covariance", "name": "Covariance", "group": "Step by step" }
   ]
 }
