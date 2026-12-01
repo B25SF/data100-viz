@@ -124,6 +124,7 @@ async function row(pieces, x, y, { size = 24, color = C.white, gap = 0.07, maxW 
     '\\le',
     '\\ge',
     '\\times',
+    '\\sim',
     '/',
   ]);
   const k = size / 28;
@@ -272,14 +273,55 @@ const NAMECOL = (i) => (STU[i][1] ? C.blue : C.grey);
 const GX = { name: -6.5, y: -2.75, p: -1.75, z: -0.75 },
   GY = (i) => 2.95 - i * 0.6;
 
-// a histogram with bars that grow from the axis; returns pieces for later use
-function histAxes(vals, x0, y0, w, title) {
-  const o = [line([x0, y0, 0], [x0 + w, y0, 0], C.grey, 2)];
-  vals.forEach((v, k) => o.push(tex(String(v), [x0 + (k + 0.5) * (w / vals.length), y0 - 0.3, 0], { size: 22 })));
-  if (title) o.push(ptitle(title, x0 + w / 2, y0 + 2.75));
-  return o;
-}
 const BAR_H = 4.0; // world units per probability 1
+// histogram of Y or Z on the right: the bars grow one by one, and each label flies in from src[k]
+async function rvHist(name, vals, probs, x0, w, color, src) {
+  const v = name.toLowerCase(),
+    y0 = -3.55;
+  const d = distPlot(
+    vals,
+    probs,
+    probs.map((q) => `${Math.round(q * 10)}/10`),
+    x0,
+    y0,
+    w,
+    { color, vcol: C.white, psize: 22, ticks: [0.2, 0.4, 0.6], ylab: `P(${name} = ${v})` },
+  );
+  d.yaxis.push(tex(v, [x0 + w + 0.3, y0, 0], { size: 22, color: C.grey }));
+  await showAxes(d);
+  for (let k = 0; k < vals.length; k++) {
+    keep(d.bars[k], d.plab[k]);
+    await play(grow(d.bars[k], [0, -1, 0], 0.6));
+    await fly([[src[k], d.plab[k]]], 0.7);
+  }
+}
+// row i of the group table: the 3 names, then Y. The first rows fly in from the student list.
+async function groupRow(i) {
+  const g = GROUPS[i];
+  const pieces = [];
+  g.forEach((s, j) => {
+    if (j) pieces.push(',');
+    pieces.push({ t: `\\text{${STU[s][0]}}`, k: 's' + j, c: NAMECOL(s) });
+  });
+  const r = keep(await row(pieces, GX.name, GY(i), { size: 22, gap: 0.12 }));
+  const yv = keep(tex(String(YOF(g)), [GX.y, GY(i), 0], { size: 24, color: C.yellow }));
+  if (i < 3 && !FAST) {
+    // the names come from the student list; the blue ones are counted
+    await fly(
+      g.map((s, j) => [S.stu[s].lab, r.byKey('s' + j)]),
+      0.7,
+      r.filter((m) => !m._key).map((m) => fadeIn(m, 0.5)),
+    );
+    await play(g.map((s, j) => (STU[s][1] ? indicate(r.byKey('s' + j), C.blue) : null)));
+    await play(write(yv, 0.4));
+  } else {
+    await play(
+      r.map((m) => fadeIn(m, 0.25)),
+      fadeIn(yv, 0.25),
+    );
+  }
+  S.grows.push({ r, yv, g });
+}
 
 const rv = [
   {
@@ -378,8 +420,7 @@ const rv = [
   },
   {
     fresh: true,
-    cap: 'Suppose there are 5 students, and the 3 in blue are data science majors. We pick a group of 3 students at random, so every group of 3 is equally likely.',
-    sub: 'Let $Y$ be the number of data science majors in the group.',
+    cap: 'Suppose there are 5 students. The 3 in blue are data science majors.',
     run: async () => {
       await cleanSlate();
       const ttl = keep(ptitle('\\text{The 5 students}', RX + 3.04, 3.6));
@@ -400,7 +441,8 @@ const rv = [
     },
   },
   {
-    cap: 'For each of the 10 possible groups, $Y$ counts the blue names. This rule from groups to numbers is the random variable $Y$.',
+    cap: 'We pick a group of 3 of these students at random. Every group of 3 is equally likely.',
+    sub: 'Let $Y$ be the number of data science majors in the group.',
     run: async () => {
       const hdr = keep([
         tex('\\text{group of 3}', [GX.name + 1.3, 3.55, 0], { size: 22, color: C.grey }),
@@ -408,33 +450,13 @@ const rv = [
       ]);
       await play(hdr.map((m) => fadeIn(m, 0.4)));
       S.grows = [];
-      for (let i = 0; i < GROUPS.length; i++) {
-        const g = GROUPS[i],
-          slow = i < 3;
-        const pieces = [];
-        g.forEach((s, j) => {
-          if (j) pieces.push(',');
-          pieces.push({ t: `\\text{${STU[s][0]}}`, k: 's' + j, c: NAMECOL(s) });
-        });
-        const r = keep(await row(pieces, GX.name, GY(i), { size: 22, gap: 0.12 }));
-        const yv = keep(tex(String(YOF(g)), [GX.y, GY(i), 0], { size: 24, color: C.yellow }));
-        if (slow && !FAST) {
-          // the names come from the student list; the blue ones are counted
-          await fly(
-            g.map((s, j) => [S.stu[s].lab, r.byKey('s' + j)]),
-            0.7,
-            r.filter((m) => !m._key).map((m) => fadeIn(m, 0.5)),
-          );
-          await play(g.map((s, j) => (STU[s][1] ? indicate(r.byKey('s' + j), C.blue) : null)));
-          await play(write(yv, 0.4));
-        } else {
-          await play(
-            r.map((m) => fadeIn(m, 0.25)),
-            fadeIn(yv, 0.25),
-          );
-        }
-        S.grows.push({ r, yv, g });
-      }
+      await groupRow(0);
+    },
+  },
+  {
+    cap: 'For each of the 10 possible groups, $Y$ counts the blue names. This rule from groups to numbers is the random variable $Y$.',
+    run: async () => {
+      for (let i = 1; i < GROUPS.length; i++) await groupRow(i);
     },
   },
   {
@@ -499,25 +521,18 @@ const rv = [
   {
     cap: 'The histogram shows the distribution of $Y$. Each bar’s area is a probability, so the total area is 1.',
     run: async () => {
-      // the per-group table on the left has done its job
-      const x0 = RX + 0.6,
-        y0 = -3.55,
-        w = 5.2;
       await play(S.ysum.map((m) => fadeOut(m, 0.3)));
       S.ysum.forEach((m) => scene.remove(m));
       S.work = S.work.filter((m) => !S.ysum.includes(m));
-      const ax = keep(histAxes([1, 2, 3], x0, y0, w));
-      ax.push(keep(tex('y', [x0 + w + 0.3, y0, 0], { size: 22, color: C.grey })));
-      await play(ax.map((m) => fadeIn(m, 0.4)));
-      for (const [k, y] of [1, 2, 3].entries()) {
-        const p = [0.3, 0.6, 0.1][k],
-          cx = x0 + (k + 0.5) * (w / 3),
-          h = p * BAR_H;
-        const b = keep(rect(cx, y0 + h / 2, 1.2, h, C.yellow, 0.75));
-        const lb = keep(tex(`${Math.round(p * 10)}/10`, [cx, y0 + h + 0.3, 0], { size: 22, color: C.teal }));
-        await play(grow(b, [0, -1, 0], 0.6));
-        await fly([[S.ydist[y].byKey('v'), lb]], 0.7);
-      }
+      await rvHist(
+        'Y',
+        [1, 2, 3],
+        [0.3, 0.6, 0.1],
+        RX + 0.6,
+        5.2,
+        C.yellow,
+        [1, 2, 3].map((y) => S.ydist[y].byKey('v')),
+      );
     },
   },
   {
@@ -562,49 +577,51 @@ const rv = [
         await fillRow(r, { p: idx[0].pv }, { last: ['n', 'v'] });
         zd[z] = r;
       }
-      const x0 = RX + 1.2,
-        y0 = -3.55,
-        w = 4.0;
-      const ax = keep(histAxes([0, 1], x0, y0, w));
-      ax.push(keep(tex('z', [x0 + w + 0.3, y0, 0], { size: 22, color: C.grey })));
-      await play(ax.map((m) => fadeIn(m, 0.4)));
-      for (const [k, z] of [0, 1].entries()) {
-        const p = [0.4, 0.6][k],
-          cx = x0 + (k + 0.5) * (w / 2),
-          h = p * BAR_H;
-        const b = keep(rect(cx, y0 + h / 2, 1.2, h, C.pink, 0.7));
-        const lb = keep(tex(`${Math.round(p * 10)}/10`, [cx, y0 + h + 0.3, 0], { size: 22, color: C.teal }));
-        await play(grow(b, [0, -1, 0], 0.6));
-        await fly([[zd[z].byKey('v'), lb]], 0.7);
-      }
+      await rvHist('Z', [0, 1], [0.4, 0.6], RX + 1.2, 4.0, C.pink, [zd[0].byKey('v'), zd[1].byKey('v')]);
     },
   },
 ];
 
 // A distribution drawn as bars on a number line: value vals[k] sits at X(k), a value v at at(v).
+// Histograms give `ticks` (probabilities marked on a y-axis) and `ylab`; their bars are one unit wide and touch.
 // Returns the pieces, so a step can show them in any order.
 function distPlot(vals, probs, plabs, x0, y0, w, opt = {}) {
-  const { scale = BAR_H, bw = 1.0, color = C.yellow, pcol = C.teal, psize = 20 } = opt;
-  const u = w / vals.length,
-    X = (k) => x0 + (k + 0.5) * u,
+  const u = w / vals.length;
+  const { scale = BAR_H, bw = u, color = C.yellow, vcol = C.yellow, pcol = C.teal, psize = 20, ticks, ylab } = opt;
+  const X = (k) => x0 + (k + 0.5) * u,
     top = (k) => y0 + probs[k] * scale;
+  const yTop = ticks ? y0 + ticks[ticks.length - 1] * scale + 0.3 : y0;
+  // the outline keeps touching bars of equal height apart
+  const bar = (k, q) => rect(X(k), y0 + (q * scale) / 2, bw, q * scale, color, 0.75, 2);
   return {
     X,
     top,
     at: (v) => X(0) + (v - vals[0]) * u,
     axis: line([x0, y0, 0], [x0 + w, y0, 0], C.grey, 2),
-    vlab: vals.map((v, k) => tex(String(v), [X(k), y0 - 0.3, 0], { size: 22, color: C.yellow })),
-    bars: probs.map((q, k) => (q ? rect(X(k), y0 + (q * scale) / 2, bw, q * scale, color, 0.75) : null)),
+    yaxis: ticks
+      ? [
+          line([x0, y0, 0], [x0, yTop, 0], C.grey, 2),
+          ...ticks.flatMap((t) => [
+            line([x0 - 0.08, y0 + t * scale, 0], [x0, y0 + t * scale, 0], C.grey, 2),
+            tex(String(t), [x0 - 0.38, y0 + t * scale, 0], { size: 18, color: C.grey }),
+          ]),
+          tex(ylab, [x0, yTop + 0.28, 0], { size: 21, color: C.grey }),
+        ]
+      : [],
+    vlab: vals.map((v, k) => tex(String(v), [X(k), y0 - 0.3, 0], { size: 22, color: vcol })),
+    bars: probs.map((q, k) => (q ? bar(k, q) : null)),
     plab: plabs.map((t, k) => (t ? tex(t, [X(k), top(k) + 0.28, 0], { size: psize, color: pcol }) : null)),
   };
 }
+// the axes and value labels of a distPlot
+async function showAxes(d) {
+  keep(d.axis, d.yaxis, d.vlab);
+  await play([d.axis, ...d.yaxis, ...d.vlab].map((m) => fadeIn(m, 0.4)));
+}
 // from: optional sources that the probability labels fly in from (otherwise they fade in)
 async function showDist(d, from) {
-  keep(d.axis, d.vlab, d.bars, d.plab);
-  await play(
-    fadeIn(d.axis, 0.4),
-    d.vlab.map((m) => fadeIn(m, 0.4)),
-  );
+  keep(d.bars, d.plab);
+  await showAxes(d);
   await play(d.bars.map((b) => b && grow(b, [0, -1, 0], 0.6)));
   if (from) await fly(d.plab.map((m, k) => [from[k], m]));
   else await play(d.plab.map((m) => m && fadeIn(m, 0.4)));
@@ -623,7 +640,7 @@ const expectation = [
     cap: '$X$ is a random variable with this distribution.',
     run: async () => {
       resetState();
-      const x0 = -6.6,
+      const x0 = -6.0,
         y0 = -2.0;
       const d = (S.xd = distPlot(
         EV,
@@ -631,12 +648,12 @@ const expectation = [
         EP.map((q) => (q ? String(q) : null)),
         x0,
         y0,
-        6.6,
-        { scale: 5, bw: 0.8 },
+        6.0,
+        { scale: 5, ticks: [0.1, 0.2, 0.3, 0.4], ylab: 'P(X = x)' },
       ));
       // values sit a little lower than usual; 5 and 7 are just ticks
       d.vlab = EV.map((v, k) => tex(String(v), [d.X(k), y0 - 0.55, 0], { size: 22, color: EP[k] ? C.yellow : C.grey }));
-      const ttl = keep(ptitle('\\text{Distribution of } X', -3.3, 2.9));
+      const ttl = keep(ptitle('\\text{Distribution of } X', -3.0, 2.9));
       await play(fadeIn(ttl, 0.4));
       await showDist(d);
     },
@@ -731,22 +748,46 @@ const expectation = [
 const DIE = [1, 2, 3, 4, 5, 6];
 const SQ = ['25/4', '9/4', '1/4', '1/4', '9/4', '25/4']; // (x - 3.5)^2
 
+// two made-up distributions on 1..5 with the same mean 3, one concentrated and one spread out
+const SPREAD = [
+  ['X', [0, 0.2, 0.6, 0.2, 0], -5.6],
+  ['Y', [0.2, 0.2, 0.2, 0.2, 0.2], 1.4],
+];
+
 const variance = [
+  {
+    fresh: true,
+    cap: 'Suppose two random variables have the same mean. The values on the right are more spread out. Variance measures this spread.',
+    run: async () => {
+      resetState();
+      for (const [v, probs, x0] of SPREAD) {
+        const d = distPlot([1, 2, 3, 4, 5], probs, [], x0, -1.9, 5, {
+          ticks: [0.2, 0.4, 0.6],
+          ylab: `P(${v} = ${v.toLowerCase()})`,
+        });
+        await showDist(d);
+        // white, so the line shows over the yellow bar
+        const ml = keep(dline([d.at(3), -1.9, 0], [d.at(3), 1.05, 0], C.white, 2.5));
+        const lab = keep(tex(`\\mathbb{E}[${v}]`, [d.at(3), 1.35, 0], { size: 24, color: C.green }));
+        await play(create(ml, 0.5), fadeIn(lab, 0.5));
+      }
+    },
+  },
   {
     fresh: true,
     cap: 'Roll a fair die and let $X$ be the number that comes up. Each value has probability 1/6.',
     run: async () => {
-      resetState();
+      await cleanSlate();
       const d = (S.dd = distPlot(
         DIE,
         DIE.map(() => 1 / 6),
         DIE.map(() => '1/6'),
-        -6.6,
+        -6.0,
         -3.0,
         6,
-        { bw: 0.6 },
+        { ticks: [0.1, 0.2], ylab: 'P(X = x)' },
       ));
-      const ttl = keep(ptitle('\\text{Fair die: } P(X = x)', -5.0, -1.45));
+      const ttl = keep(ptitle('\\text{Fair die}', -1.5, -1.45));
       await play(fadeIn(ttl, 0.4));
       await showDist(d);
       const r = keep(
@@ -787,14 +828,14 @@ const variance = [
         }),
       );
       await play(h.map((m) => fadeIn(m, 0.4)));
-      const sq = (S.sd = distPlot(DIE, [6.25, 2.25, 0.25, 0.25, 2.25, 6.25], SQ, -6.6, 0.35, 6, {
+      const sq = (S.sd = distPlot(DIE, [6.25, 2.25, 0.25, 0.25, 2.25, 6.25], SQ, -6.0, 0.35, 6, {
         scale: 0.36,
         bw: 0.6,
         color: C.gold,
         pcol: C.gold,
         psize: 18,
       }));
-      const ttl = keep(ptitle('\\text{Squared deviation } (x - 3.5)^2', -3.6, 3.5));
+      const ttl = keep(ptitle('\\text{Squared deviation } (x - 3.5)^2', -3.0, 3.5));
       keep(sq.axis, sq.vlab);
       await play(
         fadeIn(ttl, 0.4),
@@ -965,7 +1006,7 @@ const sums = [
   },
   {
     cap: 'Roll two fair dice, $X_1$ and $X_2$. They are i.i.d., meaning independent and with the same distribution. We compare $2X_1$ with $X_1 + X_2$.',
-        run: async () => {
+    run: async () => {
       const g = (S.g = keep(
         await row(
           [
@@ -1074,35 +1115,35 @@ const sums = [
   },
   {
     cap: '$2X_1$ has probability 1/6 on each of 2, 4, …, 12. $X_1 + X_2$ is 12 only when both dice show 6, so values far from 7 are less likely.',
-        run: async () => {
+    run: async () => {
       const cnt = (s) => 6 - Math.abs(s - 7); // pairs (x1, x2) with x1 + x2 = s
       const dL = distPlot(
         S2,
         S2.map((s) => (s % 2 ? 0 : 1 / 6)),
         S2.map((s) => (s % 2 ? null : '1/6')),
-        -6.6,
+        -6.25,
         -3.25,
-        6,
-        { scale: 12, bw: 0.4, psize: 16 },
+        5.8,
+        { scale: 10, psize: 16, ticks: [0.05, 0.1, 0.15, 0.2], ylab: 'P(2X_1 = s)' },
       );
       const dR = distPlot(
         S2,
         S2.map((s) => cnt(s) / 36),
         S2.map((s) => `${cnt(s)}/36`),
-        0.4,
+        0.65,
         -3.25,
-        6,
-        { scale: 12, bw: 0.4, psize: 15 },
+        5.8,
+        { scale: 10, psize: 15, ticks: [0.05, 0.1, 0.15, 0.2], ylab: 'P(X_1 + X_2 = s)' },
       );
       const ttl = keep([
-        ptitle('P(2X_1 = s) = 1/6 \\text{ for } s = 2, 4, \\ldots, 12', -3.6, -0.5),
-        ptitle('P(X_1 + X_2 = s) = (6 - |s - 7|)/36', 3.4, -0.5),
+        ptitle('P(2X_1 = s) = 1/6 \\text{ for } s = 2, 4, \\ldots, 12', -3.35, -0.2),
+        ptitle('P(X_1 + X_2 = s) = (6 - |s - 7|)/36', 3.55, -0.2),
       ]);
       await play(ttl.map((m) => fadeIn(m, 0.4)));
       await showDist(dL);
       await showDist(dR);
       // white, so the line shows over the yellow bar at 7
-      const ml = keep([dL, dR].map((d) => dline([d.at(7), -3.25, 0], [d.at(7), -1.3, 0], C.white, 2.5)));
+      const ml = keep([dL, dR].map((d) => dline([d.at(7), -3.25, 0], [d.at(7), -1.65, 0], C.white, 2.5)));
       await play(ml.map((m) => create(m, 0.5)));
     },
   },
@@ -1115,8 +1156,12 @@ const binomial = [
     cap: 'A Bernoulli random variable is 1 with probability $p$ and 0 otherwise. We write $X \\sim \\mathrm{Bernoulli}(p)$. For example, $Z$ from the first tab (is Ann in the group?) has $p = 0.6$.',
     run: async () => {
       resetState();
-      S.bd = distPlot([0, 1], [0.4, 0.6], ['0.4', '0.6'], -6.4, 0.3, 4.0, { bw: 1.2, color: C.pink });
-      const ttl = keep(ptitle('X \\sim \\mathrm{Bernoulli}(p)', -4.4, 3.55));
+      S.bd = distPlot([0, 1], [0.4, 0.6], ['0.4', '0.6'], -6.0, 0.3, 4.0, {
+        color: C.pink,
+        ticks: [0.2, 0.4, 0.6],
+        ylab: 'P(X = x)',
+      });
+      const ttl = keep(ptitle('X \\sim \\mathrm{Bernoulli}(p)', -3.9, 3.55));
       await play(fadeIn(ttl, 0.4));
       const p1 = keep(
         await row(['P(X = 1)', '=', 'p', '=', { t: '0.6', k: 'v', c: C.teal }], -1.4, 3.45, { size: 24 }),
@@ -1142,6 +1187,7 @@ const binomial = [
       );
       await fillRow(p0, { a: p1.byKey('v') }, { last: ['v'] });
       await showDist(S.bd, [p0.byKey('v'), p1.byKey('v')]);
+      S.bp = p1.byKey('v');
     },
   },
   {
@@ -1227,31 +1273,109 @@ const binomial = [
     },
   },
   {
-    cap: 'Suppose we pick a student 3 times, with replacement. Let $X_i = 1$ if pick $i$ is a data science major. Since 3 of the 5 students are, each $X_i \\sim \\mathrm{Bernoulli}(0.6)$, and the picks are independent.',
-    sub: 'Their sum $Y$ counts the data science majors, so $Y \\sim \\mathrm{Binomial}(n, p)$ with $n = 3$ and $p = 0.6$. The first tab’s $Y$ picked without replacement, so its picks were dependent and it is not binomial.',
+    cap: 'Suppose we pick one of the 5 students 3 times, with replacement. Let $X_i = 1$ if pick $i$ is a data science major, and $X_i = 0$ otherwise. The picks are independent.',
     run: async () => {
-      const r = keep(
+      // the Bernoulli results move to one line at the top; the rest of the Bernoulli work is cleared
+      const old = S.work;
+      S.work = [];
+      const top = keep(
         await row(
           [
-            'X_1, X_2, X_3 \\sim \\mathrm{Bernoulli}(0.6) \\text{, independent}',
-            '\\Rightarrow',
-            'Y = X_1 + X_2 + X_3 \\sim \\mathrm{Binomial}(3, 0.6)',
+            'X \\sim \\mathrm{Bernoulli}(',
+            { t: '0.6', k: 'p', c: C.teal },
+            ')',
+            '\\quad\\text{has}\\quad',
+            '\\mathbb{E}[X]',
+            '=',
+            { t: '0.6', k: 'e', c: C.green },
+            '\\quad\\text{and}\\quad',
+            '\\mathrm{Var}(X)',
+            '=',
+            { t: '0.24', k: 'v', c: C.gold },
           ],
           -6.6,
-          -0.5,
-          { size: 26, maxW: 13.2 },
+          3.35,
+          { size: 24 },
         ),
       );
-      await fillRow(r);
+      await fillRow(top, { p: S.bp, e: S.bE, v: S.bV });
+      await play(old.map((m) => fadeOut(m, 0.4)));
+      old.forEach((m) => scene.remove(m));
+      S.bE = top.byKey('e');
+      S.bV = top.byKey('v');
+      // the three picks
+      const picks = [-3.5, 0, 3.5].map((x, i) => ({
+        box: rect(x, 2.2, 1.8, 0.65, C.white, 0, 2),
+        lab: tex(`\\text{pick } ${i + 1}`, [x, 2.2, 0], { size: 24 }),
+        x: tex(`X_${i + 1}`, [x, 1.45, 0], { size: 30, color: C.yellow }),
+      }));
+      keep(picks.map((o) => [o.box, o.lab, o.x]));
+      await play(picks.map((o) => [create(o.box, 0.5), fadeIn(o.lab, 0.5)]));
+      await play(picks.map((o) => fadeIn(o.x, 0.5)));
+      S.picks = picks;
+      const pr = keep(
+        await row(['P(X_i = 1)', '=', { t: '3/5', c: C.teal }, '=', { t: '0.6', k: 'p', c: C.teal }], -6.6, 0.55, {
+          size: 26,
+        }),
+      );
+      await fillRow(pr, {}, { last: ['p'] });
+      const br = keep(
+        await row(
+          [
+            'X_1, X_2, X_3',
+            '\\sim',
+            '\\mathrm{Bernoulli}(',
+            { t: '0.6', k: 'p', c: C.teal },
+            ')',
+            '\\text{, independent}',
+          ],
+          -2.2,
+          0.55,
+          { size: 26 },
+        ),
+      );
+      await fillRow(br, { p: pr.byKey('p') });
+      S.bp = br.byKey('p');
     },
   },
   {
-    cap: 'The expectation of a sum is the sum of the expectations, so $\\mathbb{E}[Y] = n p$.',
+    cap: 'We now study a new random variable $W = X_1 + X_2 + X_3$, the number of data science majors in the 3 picks.',
+    sub: 'A sum of $n$ independent $\\mathrm{Bernoulli}(p)$ random variables has the binomial distribution $\\mathrm{Binomial}(n, p)$.',
     run: async () => {
       const r = keep(
         await row(
           [
-            '\\mathbb{E}[Y]',
+            'W',
+            '=',
+            { t: 'X_1', k: 'a', c: C.yellow },
+            '+',
+            { t: 'X_2', k: 'b', c: C.yellow },
+            '+',
+            { t: 'X_3', k: 'c', c: C.yellow },
+            '\\sim',
+            '\\mathrm{Binomial}(',
+            { t: '3', k: 'n' },
+            ',',
+            { t: '0.6', k: 'p', c: C.teal },
+            ')',
+          ],
+          -6.6,
+          -0.45,
+          { size: 30 },
+        ),
+      );
+      const [a, b, c] = S.picks.map((o) => o.x);
+      await fillRow(r, { a, b, c, p: S.bp });
+      await play(indicate(r[0], C.yellow));
+    },
+  },
+  {
+    cap: 'The expectation of a sum is the sum of the expectations, so $\\mathbb{E}[W] = n p$.',
+    run: async () => {
+      const r = keep(
+        await row(
+          [
+            '\\mathbb{E}[W]',
             '=',
             '\\mathbb{E}[X_1] + \\mathbb{E}[X_2] + \\mathbb{E}[X_3]',
             '=',
@@ -1274,13 +1398,13 @@ const binomial = [
     },
   },
   {
-    cap: 'The $X_i$ are independent, so their variances add too, and $\\mathrm{Var}(Y) = n p(1-p)$.',
+    cap: 'The $X_i$ are independent, so their variances add too, and $\\mathrm{Var}(W) = n p(1-p)$.',
     sub: 'Here $n p = 3 \\cdot 0.6 = 1.8$ and $n p(1-p) = 3 \\cdot 0.6 \\cdot 0.4 = 0.72$.',
     run: async () => {
       const r = keep(
         await row(
           [
-            '\\mathrm{Var}(Y)',
+            '\\mathrm{Var}(W)',
             '=',
             '\\mathrm{Var}(X_1) + \\mathrm{Var}(X_2) + \\mathrm{Var}(X_3)',
             '=',
