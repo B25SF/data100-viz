@@ -42,13 +42,15 @@ const CL_COL = [C.blue, C.red];
 // ════════════════════════════ data ════════════════════════════
 const PTS = { A: [7, 9], B: [4, 4], C: [0, 3], D: [9, 9], E: [3, 4], F: [5, 5] };
 const NAMES = Object.keys(PTS);
+// K-Means playground: two pairs on a wide rectangle, so different starts give different stable clusterings
+const KP_PTS = { A: [2, 4], B: [2, 6], C: [8, 4], D: [8, 6] };
 const d2 = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
 const fmt = (x, k = 2) => (Math.round(x * 10 ** k) / 10 ** k).toString();
 const sqTex = (n) => (Number.isInteger(Math.sqrt(n)) ? `${Math.sqrt(n)}` : `\\sqrt{${n}}`);
 const sqHtml = (n) => (Number.isInteger(Math.sqrt(n)) ? `${Math.sqrt(n)}` : `√${n} ≈ ${fmt(Math.sqrt(n))}`);
-const mean = (ns) => [
-  ns.reduce((s, n) => s + PTS[n][0], 0) / ns.length,
-  ns.reduce((s, n) => s + PTS[n][1], 0) / ns.length,
+const mean = (ns, pts = PTS) => [
+  ns.reduce((s, n) => s + pts[n][0], 0) / ns.length,
+  ns.reduce((s, n) => s + pts[n][1], 0) / ns.length,
 ];
 
 // ════════════════════════════ scene ════════════════════════════
@@ -247,18 +249,14 @@ function buildAxes() {
   return items;
 }
 const LOFF = { E: [-0.3, 0.24], B: [0.3, 0.24], C: [0.3, 0.24], F: [0.3, 0.24], A: [-0.3, 0.26], D: [0.3, 0.26] };
-const labelPos = (n) => {
-  const k = PT.s / 0.68;
-  return [X(PTS[n][0]) + LOFF[n][0] * k, Y(PTS[n][1]) + LOFF[n][1] * k, 0];
-};
-async function showPlot(animate = true) {
+async function showPlot(animate = true, pts = PTS) {
   const ax = buildAxes();
   if (animate && !FAST) await play(ax.map((m) => create(m, 0.7)));
   else scene.add(...ax);
   const anims = [];
-  for (const n of NAMES) {
-    const dot = new Dot({ point: W(PTS[n]), radius: PT.s > 0.5 ? 0.1 : 0.08, color: C.white });
-    const label = tex(n, labelPos(n), { size: PT.label });
+  for (const n of Object.keys(pts)) {
+    const dot = new Dot({ point: W(pts[n]), radius: PT.s > 0.5 ? 0.1 : 0.08, color: C.white });
+    const label = tex(n, labelPos2(n, pts[n]), { size: PT.label });
     S.pts[n] = { dot, label };
     anims.push(fadeIn(dot, 0.4), fadeIn(label, 0.4));
   }
@@ -340,20 +338,20 @@ const makeBisector = (cs) => {
   const [a, b] = bisectorSeg(cs[0], cs[1]);
   return dline(W(a), W(b), C.white, 2);
 };
-function assign(cs) {
+function assign(cs, pts = PTS) {
   const o = {};
-  for (const n of NAMES) o[n] = d2(PTS[n], cs[0]) <= d2(PTS[n], cs[1]) ? 0 : 1;
+  for (const n of Object.keys(pts)) o[n] = d2(pts[n], cs[0]) <= d2(pts[n], cs[1]) ? 0 : 1;
   return o;
 }
-const groups = (a) => [0, 1].map((k) => NAMES.filter((n) => a[n] === k));
-function kmeansHover() {
+const groups = (a) => [0, 1].map((k) => Object.keys(a).filter((n) => a[n] === k));
+function kmeansHover(pts = PTS) {
   setHover(
-    NAMES.map((n) => ({
-      w: W(PTS[n]),
+    Object.keys(pts).map((n) => ({
+      w: W(pts[n]),
       html: () => {
-        let h = `<b>${n}</b> = (${PTS[n]})`;
+        let h = `<b>${n}</b> = (${pts[n]})`;
         if (S.centers) {
-          const ds = S.centers.map((c) => d2(PTS[n], c.p));
+          const ds = S.centers.map((c) => d2(pts[n], c.p));
           h += ds
             .map(
               (d, i) =>
@@ -1411,17 +1409,27 @@ const CLUSTERING_SECTIONS = [
     group: 'Clustering',
     steps: [
       {
-        cap: 'Drag the two centers anywhere, then press <b>Iterate</b>.',
-        sub: 'Can you find a start that converges to a different clustering?',
+        cap: 'Drag the centers or the points, then press <b>Iterate</b> until it converges.',
+        sub: 'Try different starting centers and compare the inertia of the results.',
         sandbox: true,
         run: async () => {
           resetState();
-          await showPlot(!FAST);
+          S.kp = JSON.parse(JSON.stringify(KP_PTS));
+          await showPlot(!FAST, S.kp);
           S.centers = [makeCenter([3, 3], C.blue, 'c_{\\text{blue}}'), makeCenter([10, 10], C.red, 'c_{\\text{red}}')];
           scene.add(...S.centers.flatMap((c) => [c.shape, c.label]));
+          S.draggables = Object.keys(S.kp).map((n) => ({
+            w: () => W(S.kp[n]),
+            move: (wx, wy) => {
+              S.kp[n] = toGrid(wx, wy);
+              S.pts[n].dot.moveTo(W(S.kp[n]));
+              S.pts[n].label.moveTo(labelPos2(n, S.kp[n]));
+              sandboxRedraw();
+              setStatus('');
+            },
+          }));
           S.sandbox = true;
           sandboxRedraw();
-          kmeansHover();
         },
       },
     ],
@@ -1580,9 +1588,9 @@ function hpRedraw() {
     })
     .join('');
   live(
-    `<div class="lv-h">merge order · ${st.linkage} linkage: cluster distance $= ${rule}$ over all point pairs</div>
-    <table class="lv-t"><tr><th>#</th><th>merge</th><th>from</th><th>height</th><th>K after</th></tr>${rows}</table>
-    <div class="lv-h">cut at ${fmt(st.cut)} → <b style="color:${C.yellow}">K = ${groupsAtCut.length}</b></div>`,
+    `<div class="lv-h">Each row joins the two closest clusters. Linkage distance $= ${rule}$ over all point pairs (${st.linkage} linkage).</div>
+    <table class="lv-t"><tr><th>merge</th><th>clusters joined</th><th>computed from</th><th>linkage distance</th><th>clusters left</th></tr>${rows}</table>
+    <div class="lv-h">cut at ${st.cut.toFixed(2)} → <b style="color:${C.yellow}">K = ${groupsAtCut.length}</b></div>`,
     { left: '35%', top: '3%', width: '30%' },
   );
   st.groups = groupsAtCut.length;
@@ -1597,6 +1605,11 @@ function labelPos2(n, p) {
   const k = PT.s / 0.68;
   return [X(p[0]) + LOFF[n][0] * k, Y(p[1]) + LOFF[n][1] * k, 0];
 }
+// a dragged point, in data coordinates, kept on the plot and snapped to the 0.5 grid
+const toGrid = (wx, wy) =>
+  [Math.min(HI, Math.max(LO, (wx - PT.ox) / PT.s + LO)), Math.min(HI, Math.max(LO, (wy - PT.oy) / PT.s + LO))].map(
+    (v) => Math.round(v * 2) / 2,
+  );
 
 const HIER_PLAY = {
   id: 'hier-playground',
@@ -1607,7 +1620,7 @@ const HIER_PLAY = {
       cap: 'Drag the points, switch the linkage, move the cut.',
       controls: `<div class="ctl">
       <label>linkage <select id="hp-link"><option value="single">single</option><option value="complete">complete</option><option value="average">average</option></select></label>
-      <label>cut height <input id="hp-cut" type="range" min="0" max="12" step="0.01" value="2.5"><span id="hp-cutv">2.5</span></label>
+      <label>cut height <input id="hp-cut" type="range" min="0" max="12" step="0.01" value="2.5"><span id="hp-cutv">2.50</span></label>
       <button id="hp-reset">Reset points</button></div>`,
       run: async () => {
         resetState(LAYOUT_SMALL);
@@ -1628,10 +1641,7 @@ const HIER_PLAY = {
         S.draggables = NAMES.map((n) => ({
           w: () => W(S.hp.pts[n]),
           move: (wx, wy) => {
-            S.hp.pts[n] = [
-              Math.min(HI, Math.max(LO, (wx - PT.ox) / PT.s + LO)),
-              Math.min(HI, Math.max(LO, (wy - PT.oy) / PT.s + LO)),
-            ].map((v) => Math.round(v * 2) / 2);
+            S.hp.pts[n] = toGrid(wx, wy);
             hpRedraw();
           },
         }));
@@ -1655,7 +1665,7 @@ const HIER_PLAY = {
         };
         cut.oninput = () => {
           S.hp.cut = +cut.value;
-          cv.textContent = fmt(S.hp.cut);
+          cv.textContent = S.hp.cut.toFixed(2);
           hpRedraw();
         };
         $('hp-reset').onclick = () => {
@@ -3085,6 +3095,34 @@ const PCA_WALKTHROUGH = {
               zcells.push(zc);
               await fly([[r.byKey('z'), zc]], 0.5);
             }
+            Object.assign(S.q1, { zT, zB });
+          },
+        },
+        {
+          cap: 'All latent factors: $Z = XV$.',
+          run: async () => {
+            const { X1, V, zT, zB } = S.q1;
+            const zx = [3.0, 4.2, 5.4],
+              zy = (i) => 1.75 - i * 0.7;
+            const zT2 = keep([
+              tex('Z = XV', [zx[1], 3.6, 0], { size: 26, color: C.yellow }),
+              tex('\\text{latent factors},\\ 4 \\times 3', [zx[1], 3.1, 0], { size: 20, color: C.grey }),
+            ]);
+            const zB2 = new Rectangle({ width: 3.7, height: 3.55, color: C.yellow, fillOpacity: 0, strokeWidth: 1.5 });
+            zB2.moveTo([zx[1], 1.0, 0]);
+            keep(zB2);
+            await play(
+              [zT[0], zT[1], zB].map((m) => fadeOut(m, 0.4)),
+              zT2.map((m) => fadeIn(m, 0.4)),
+              create(zB2, 0.5),
+            );
+            // columns 2 and 3: z_j = X v_j
+            const rest = [1, 2].flatMap((j) => [
+              tex(`z_${j + 1}`, [zx[j], 2.45, 0], { size: 22, color: C.grey }),
+              ...X1.map((x, i) => tex(f2(x.reduce((s, v, k) => s + v * V[k][j], 0)), [zx[j], zy(i), 0], { size: 26 })),
+            ]);
+            keep(rest);
+            await play(rest.map((m) => fadeIn(m, 0.5)));
           },
         },
       ],
@@ -3514,8 +3552,8 @@ async function silently(fn) {
 function sandboxRedraw() {
   if (!S || !S.centers) return;
   const cs = S.centers.map((c) => c.p),
-    a = assign(cs);
-  for (const n of NAMES) {
+    a = assign(cs, S.kp);
+  for (const n of Object.keys(S.kp)) {
     S.pts[n].dot.setColor(CL_COL[a[n]]);
     S.pts[n].label.setColor(CL_COL[a[n]]);
   }
@@ -3531,23 +3569,28 @@ function sandboxRedraw() {
   front();
   scene.render();
   const g = groups(a);
+  // inertia: each point's squared distance to its own center, summed
+  const ds = Object.keys(a).map((n) => ({ d: d2(S.kp[n], cs[a[n]]), c: CL_COL[a[n]] }));
   const info = document.getElementById('sbinfo');
   const avg = (ns) =>
     ns.length
-      ? `(${mean(ns)
+      ? `(${mean(ns, S.kp)
           .map((v) => fmt(v))
           .join(', ')})`
       : '—';
   if (info)
-    info.innerHTML = `<span style="color:${C.blue}">c<sub>L</sub> = (${cs[0].map((v) => fmt(v, 1)).join(', ')}): {${g[0].join(', ') || '∅'}}, avg ${avg(g[0])}</span><br><span style="color:${C.red}">c<sub>R</sub> = (${cs[1].map((v) => fmt(v, 1)).join(', ')}): {${g[1].join(', ') || '∅'}}, avg ${avg(g[1])}</span>`;
+    info.innerHTML = `<span style="color:${C.blue}">c<sub>L</sub> = (${cs[0].map((v) => fmt(v, 1)).join(', ')}): {${g[0].join(', ') || '∅'}}, avg ${avg(g[0])}</span><br><span style="color:${C.red}">c<sub>R</sub> = (${cs[1].map((v) => fmt(v, 1)).join(', ')}): {${g[1].join(', ') || '∅'}}, avg ${avg(g[1])}</span><br>inertia = Σ d²(point, its center) = ${ds
+      .map((x) => `<span style="color:${x.c}">${fmt(x.d)}</span>`)
+      .join(' + ')} = <b>${fmt(ds.reduce((s, x) => s + x.d, 0))}</b>`;
+  kmeansHover(S.kp);
 }
 async function sandboxIter() {
   if (!S.sandbox || busy) return;
   busy = true;
   try {
     const cs = S.centers.map((c) => c.p),
-      g = groups(assign(cs));
-    const nc = g.map((ns, k) => (ns.length ? mean(ns) : cs[k]));
+      g = groups(assign(cs, S.kp));
+    const nc = g.map((ns, k) => (ns.length ? mean(ns, S.kp) : cs[k]));
     if (!nc.some((p, k) => d2(p, cs[k]) > 1e-12)) {
       setStatus('converged ✓');
       return;
