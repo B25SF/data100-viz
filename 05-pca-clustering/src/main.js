@@ -3621,7 +3621,7 @@ function sandboxRedraw() {
           .join(', ')})`
       : '—';
   if (info)
-    info.innerHTML = `<span style="color:${C.blue}">c<sub>L</sub> = (${cs[0].map((v) => fmt(v)).join(', ')}): {${g[0].join(', ') || '∅'}}, avg ${avg(g[0])}</span><br><span style="color:${C.red}">c<sub>R</sub> = (${cs[1].map((v) => fmt(v)).join(', ')}): {${g[1].join(', ') || '∅'}}, avg ${avg(g[1])}</span><br>inertia = Σ d²(point, its center) = ${ds
+    info.innerHTML = `<span style="color:${C.blue}">c<sub>blue</sub> = (${cs[0].map((v) => fmt(v)).join(', ')}): {${g[0].join(', ') || '∅'}}, avg ${avg(g[0])}</span><br><span style="color:${C.red}">c<sub>red</sub> = (${cs[1].map((v) => fmt(v)).join(', ')}): {${g[1].join(', ') || '∅'}}, avg ${avg(g[1])}</span><br>inertia = Σ d²(point, its center) = ${ds
       .map((x) => `<span style="color:${x.c}">${fmt(x.d)}</span>`)
       .join(' + ')} = <b>${fmt(ds.reduce((s, x) => s + x.d, 0))}</b>`;
   kmeansHover(S.kp);
