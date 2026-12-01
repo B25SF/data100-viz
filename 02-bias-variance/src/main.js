@@ -293,7 +293,7 @@ const hc = (c, s) => `<span style="color:${c}">${s}</span>`;
 
 // ════════════════════════════ plots ════════════════════════════
 // short title above a plot, so it is always clear what is being plotted
-const ptitle = (t, x, y) => tex(t, [x, y, 0], { size: 21, color: '#cfcfcf' });
+const ptitle = (t, x, y) => tex(t, [x, y, 0], { size: 24, color: '#cfcfcf' });
 
 const $ = (id) => document.getElementById(id);
 
@@ -380,15 +380,15 @@ let PG = { ox: -6.0, oy: -3.0, sx: 0.6, sy: 0.6 };
 const PP = (x, y) => [PG.ox + x * PG.sx, PG.oy + y * PG.sy, 0];
 function plotAxes() {
   const o = [line(PP(-0.5, 0), PP(9.5, 0), C.grey, 2), line(PP(-0.5, 0), PP(-0.5, 9.3), C.grey, 2)];
-  for (const x of XS) o.push(tex(String(x), [PP(x, 0)[0], PP(x, 0)[1] - 0.25, 0], { size: 15, color: C.grey }));
+  for (const x of XS) o.push(tex(String(x), [PP(x, 0)[0], PP(x, 0)[1] - 0.25, 0], { size: 18, color: C.grey }));
   for (const y of [2, 4, 6, 8])
     o.push(
-      tex(String(y), [PP(-0.5, y)[0] - 0.2, PP(0, y)[1], 0], { size: 15, color: C.grey }),
+      tex(String(y), [PP(-0.5, y)[0] - 0.25, PP(0, y)[1], 0], { size: 18, color: C.grey }),
       line([PP(-0.5, y)[0] - 0.05, PP(0, y)[1], 0], [PP(-0.5, y)[0] + 0.05, PP(0, y)[1], 0], C.grey, 2),
     );
   o.push(
-    tex('x', [PP(9.5, 0)[0] + 0.2, PP(0, 0)[1], 0], { size: 22 }),
-    tex('y', [PP(-0.5, 0)[0], PP(0, 9.3)[1] + 0.22, 0], { size: 22 }),
+    tex('x', [PP(9.5, 0)[0] + 0.2, PP(0, 0)[1], 0], { size: 24 }),
+    tex('y', [PP(-0.5, 0)[0], PP(0, 9.3)[1] + 0.22, 0], { size: 24 }),
   );
   return o;
 }
@@ -417,12 +417,12 @@ const NL = (v, dx = 0) => [NX + dx, PP(0, clamp(v, 0, 9.3))[1], 0];
 function numberLine() {
   const o = [line(NL(0), NL(9), C.grey, 2)];
   for (const y of [0, 2, 4, 6, 8]) o.push(line(NL(y, -0.06), NL(y, 0.06), C.grey, 2));
-  o.push(tex('\\hat f_k(x_0)', [NX, PP(0, 9.3)[1] + 0.25, 0], { size: 17, color: C.blue }));
+  o.push(tex('\\hat f_k(x_0)', [NX, PP(0, 9.3)[1] + 0.25, 0], { size: 20, color: C.blue }));
   return o;
 }
 const x0Marker = () => [
   dline(PP(X0, 0), PP(X0, 9), C.grey, 1.5),
-  tex('x_0 = 8', [PP(X0, 0)[0], PP(0, 9.3)[1] + 0.25, 0], { size: 17 }),
+  tex('x_0 = 8', [PP(X0, 0)[0], PP(0, 9.3)[1] + 0.25, 0], { size: 20 }),
 ];
 
 // ════════════════════════════ 1. Data-generating process ════════════════════════════
@@ -431,7 +431,7 @@ const dgp = [
   {
     fresh: true,
     cap: 'Suppose the true relationship is $f(x) = 4 + 2.5\\sin(x/2)$ (yellow), and each observation adds noise with $\\sigma^2 = 1$.',
-        run: async () => {
+    run: async () => {
       resetState();
       PG = { ox: -6.0, oy: -3.0, sx: 0.6, sy: 0.6 };
       const ax = keep(plotAxes());
@@ -477,10 +477,10 @@ const dgp = [
             ],
             0.3,
             DROW(i),
-            { size: 21 },
+            { size: 24 },
           ),
         );
-        const fl = tex(f1(F[i]), [PP(x, F[i])[0], PP(x, F[i])[1] + 0.28, 0], { size: 15, color: C.yellow });
+        const fl = tex(f1(F[i]), [PP(x, F[i])[0], PP(x, F[i])[1] + 0.28, 0], { size: 18, color: C.yellow });
         const seg = keep(line(PP(x, F[i]), PP(x, y), C.teal, 3));
         const d = keep(dot(PP(x, y), C.white, 0.075));
         if (slow) {
@@ -519,14 +519,14 @@ const dgp = [
 
 // ════════════════════════════ 2. Many fits ════════════════════════════
 // table of the K predictions at x0, right of the number line
-const TB = { k: 0.85, v: 1.75, sq: 2.55 };
+const TB = { k: 0.9, v: 1.95, sq: 2.95 };
 const TY = (k) => 2.9 - k * 0.46;
-const BOT = { mean: -2.5, bias: -3.1, var: -3.7 }; // rows under the plot
+const BOT = { mean: -2.35, bias: -2.95, var: -3.55 }; // rows under the plot
 // where the k-th dot sits on the number line (equal values side by side)
 const nlDot = (st, k) => NL(st.v[k], 0.13 * st.v.slice(0, k).filter((v) => v === st.v[k]).length);
 
 async function fitsSetup(d) {
-  PG = { ox: -6.3, oy: -1.7, sx: 0.5, sy: 0.5 };
+  PG = { ox: -6.3, oy: -1.5, sx: 0.5, sy: 0.48 };
   NX = -0.9;
   const st = atX0(d);
   S.ft = { d, st, vals: [], dots: [], curves: [], pts: [] };
@@ -535,8 +535,8 @@ async function fitsSetup(d) {
     ...numberLine(),
     ...x0Marker(),
     ptitle(`\\text{Degree-${d} fits}`, PP(4.5, 0)[0], 3.5),
-    tex('k', [TB.k, 3.45, 0], { size: 19, color: C.grey }),
-    tex('\\hat f_k(x_0)', [TB.v, 3.45, 0], { size: 19, color: C.blue }),
+    tex('k', [TB.k, 3.45, 0], { size: 24, color: C.grey }),
+    tex('\\hat f_k(x_0)', [TB.v, 3.45, 0], { size: 24, color: C.blue }),
   ]);
   await play(fr.map((m) => fadeIn(m, 0.4)));
 }
@@ -558,10 +558,10 @@ async function showFit(k, slow) {
   await play(create(c, 0.9 * s));
   const p = PP(X0, v);
   const dt = keep(dot(p, C.blue, 0.075));
-  const lab = tex(f1(v), [p[0] - 0.32, p[1] + 0.18, 0], { size: 15, color: C.blue });
+  const lab = tex(f1(v), [p[0] - 0.36, p[1] + 0.2, 0], { size: 18, color: C.blue });
   await play(fadeIn(dt, 0.3 * s), fadeIn(lab, 0.3 * s));
-  const kl = keep(tex(String(k + 1), [TB.k, TY(k), 0], { size: 18, color: C.grey }));
-  const val = keep(tex(f1(v), [TB.v, TY(k), 0], { size: 18, color: C.blue }));
+  const kl = keep(tex(String(k + 1), [TB.k, TY(k), 0], { size: 24, color: C.grey }));
+  const val = keep(tex(f1(v), [TB.v, TY(k), 0], { size: 24, color: C.blue }));
   await fly([[lab, val]], 0.7 * s, [fadeIn(kl, 0.3 * s), moveTo(dt, nlDot(ft.st, k), 0.7 * s)]);
   await play(fadeOut(lab, 0.15));
   ft.curves.push(c);
@@ -585,10 +585,10 @@ async function fitsMean() {
     pcs.push({ t: f1(v), k: 'v' + k, c: C.blue });
   });
   pcs.push(')', '=', { t: f1(ft.st.E), k: 'E', c: C.gold });
-  const r = keep(await row(pcs, -6.6, BOT.mean, { size: 20 }));
+  const r = keep(await row(pcs, -6.6, BOT.mean, { size: 26 }));
   await fillRow(r, Object.fromEntries(ft.vals.map((m, k) => ['v' + k, m])), { last: ['E'] });
   const tick = keep(line(NL(ft.st.E, -0.3), NL(ft.st.E, 0.3), C.gold, 4));
-  const lab = keep(tex(f1(ft.st.E), [NX + 0.55, NL(ft.st.E)[1], 0], { size: 16, color: C.gold }));
+  const lab = keep(tex(f1(ft.st.E), [NX + 0.6, NL(ft.st.E)[1], 0], { size: 19, color: C.gold }));
   await play(create(tick, 0.4));
   await fly([[r.byKey('E'), lab]], 0.7);
   ft.mean = r;
@@ -601,11 +601,11 @@ async function fitsBias() {
   const fc = keep(curve(fTrue, C.yellow, 2));
   const fp = PP(X0, F0);
   const fd = keep(dot(fp, C.yellow, 0.075));
-  const fl = tex(f1(F0), [fp[0] + 0.3, fp[1] - 0.22, 0], { size: 15, color: C.yellow });
+  const fl = tex(f1(F0), [fp[0] + 0.32, fp[1] - 0.25, 0], { size: 18, color: C.yellow });
   await play(create(fc, 0.8));
   await play(fadeIn(fd, 0.3), write(fl, 0.4));
   const tick = keep(line(NL(F0, -0.3), NL(F0, 0.3), C.yellow, 4));
-  const fnl = keep(tex(f1(F0), [NX - 0.55, NL(F0)[1], 0], { size: 16, color: C.yellow }));
+  const fnl = keep(tex(f1(F0), [NX - 0.6, NL(F0)[1], 0], { size: 19, color: C.yellow }));
   await fly([[fl, fnl]], 0.7, [create(tick, 0.4)]);
   await drop([fl], 0.2);
   const ar = keep(arrow(NL(st.E, -0.18), NL(F0, -0.18), COL.bias, 4));
@@ -634,7 +634,7 @@ async function fitsBias() {
       ],
       -6.6,
       BOT.bias,
-      { size: 20 },
+      { size: 26 },
     ),
   );
   const pre = r.slice(0, 11);
@@ -648,7 +648,7 @@ async function fitsBias() {
 async function fitsVar() {
   const ft = S.ft,
     st = ft.st;
-  const hdr = keep(tex('(\\hat f_k(x_0) - E[\\hat f(x_0)])^2', [TB.sq + 1.45, 3.45, 0], { size: 19, color: COL.var }));
+  const hdr = keep(tex('(\\hat f_k(x_0) - E[\\hat f(x_0)])^2', [TB.sq + 1.0, 3.45, 0], { size: 24, color: COL.var }));
   await play(fadeIn(hdr, 0.4));
   const cells = [];
   for (let k = 0; k < K; k++) {
@@ -666,7 +666,7 @@ async function fitsVar() {
         ],
         TB.sq,
         TY(k),
-        { size: 18 },
+        { size: 24 },
       ),
     );
     if (slow) {
@@ -689,7 +689,7 @@ async function fitsVar() {
     pcs.push({ t: f2(q), k: 'q' + k, c: COL.var });
   });
   pcs.push(')', '=', { t: f2(st.var), k: 'var', c: COL.var });
-  const r = keep(await row(pcs, -6.6, BOT.var, { size: 20 }));
+  const r = keep(await row(pcs, -6.6, BOT.var, { size: 26 }));
   await fillRow(r, Object.fromEntries(cells.map((m, k) => ['q' + k, m])), { last: ['var'] });
   // the spread of the predictions on the number line
   const lo = Math.min(...st.v),
@@ -772,18 +772,18 @@ async function riskBar(x, st, rr, name) {
     [st.b2, COL.bias, 'b2'],
   ];
   const base = keep(line([x - 0.8, BAR.y0, 0], [x + 0.8, BAR.y0, 0], C.grey, 2));
-  const nm = keep(tex(name, [x, BAR.y0 - 0.3, 0], { size: 18, color: C.grey }));
+  const nm = keep(tex(name, [x, BAR.y0 - 0.3, 0], { size: 21, color: C.grey }));
   await play(fadeIn(base, 0.3), fadeIn(nm, 0.3));
   let y = BAR.y0;
   for (const [v, col, k] of parts) {
     const h = v * BAR.s;
     const b = keep(rect(x, y + h / 2, BAR.w, h, col, 0.8));
-    const lab = keep(tex(f2(v).replace(/\.00$/, ''), [x + BAR.w / 2 + 0.35, y + h / 2, 0], { size: 16, color: col }));
+    const lab = keep(tex(f2(v).replace(/\.00$/, ''), [x + BAR.w / 2 + 0.35, y + h / 2, 0], { size: 19, color: col }));
     await play(grow(b, [0, -1, 0], 0.5));
     await fly([[rr.byKey(k), lab]], 0.6);
     y += h;
   }
-  const tot = keep(tex(f2(1 + st.var + st.b2), [x, y + 0.25, 0], { size: 18 }));
+  const tot = keep(tex(f2(1 + st.var + st.b2), [x, y + 0.25, 0], { size: 21 }));
   await fly([[rr.byKey('R'), tot]], 0.6);
 }
 const decomp = [
@@ -878,11 +878,12 @@ const decomp = [
       );
       await play(create(box, 0.6));
       const notes = keep([
-        // two lines, so it stays clear of the label next to it
-        tex('\\text{observation}', [r.byKey('s2').getCenter()[0], -1.3, 0], { size: 16, color: COL.s2 }),
-        tex('\\text{variance}', [r.byKey('s2').getCenter()[0], -1.6, 0], { size: 16, color: COL.s2 }),
-        tex('\\text{model variance}', [r.byKey('var').getCenter()[0], -1.3, 0], { size: 16, color: COL.var }),
-        tex('(\\text{model bias})^2', [r.byKey('b2').getCenter()[0], -1.3, 0], { size: 16, color: COL.bias }),
+        // two lines each, so they stay clear of each other
+        tex('\\text{observation}', [r.byKey('s2').getCenter()[0], -1.3, 0], { size: 18, color: COL.s2 }),
+        tex('\\text{variance}', [r.byKey('s2').getCenter()[0], -1.6, 0], { size: 18, color: COL.s2 }),
+        tex('\\text{model}', [r.byKey('var').getCenter()[0], -1.3, 0], { size: 18, color: COL.var }),
+        tex('\\text{variance}', [r.byKey('var').getCenter()[0], -1.6, 0], { size: 18, color: COL.var }),
+        tex('(\\text{model bias})^2', [r.byKey('b2').getCenter()[0], -1.3, 0], { size: 18, color: COL.bias }),
       ]);
       await play(notes.map((m) => fadeIn(m, 0.4)));
     },
@@ -905,7 +906,7 @@ const decomp = [
           ],
           DX,
           2.25,
-          { size: 19, color: '#cfcfcf' },
+          { size: 22, color: '#cfcfcf' },
         ),
       );
       await play(hdr.map((m) => fadeIn(m, 0.4)));
@@ -936,7 +937,7 @@ const decomp = [
             ],
             DX,
             1.65 - j * 0.55,
-            { size: 20, maxW: 13.2 },
+            { size: 22, maxW: 13.2 },
           ),
         );
         const part = (a, b) => Object.assign(r.slice(a, b), { byKey: r.byKey });
@@ -955,7 +956,7 @@ const decomp = [
           ],
           DX,
           0.55,
-          { size: 21 },
+          { size: 23 },
         ),
       );
       await play(s2.map((m) => fadeIn(m, 0.4)));
@@ -984,7 +985,7 @@ const decomp = [
           ],
           DX,
           -0.6 - j * 0.65,
-          { size: 21 },
+          { size: 23 },
         ),
       );
       await fillRow(rr, { s2: S.s2.byKey('s2'), var: rec.byKey('var'), b2: rec.byKey('b2') }, { last: ['R'] });
@@ -1007,7 +1008,7 @@ async function insetFrame() {
   const o = keep([
     line(IP(-0.3, 0), IP(9.3, 0), C.grey, 1.5),
     line(IP(-0.3, 0), IP(-0.3, 9), C.grey, 1.5),
-    tex('\\text{average fit } E[\\hat f] \\text{ and } f', [IP(4.5, 0)[0], -1.75, 0], { size: 15, color: '#cfcfcf' }),
+    tex('\\text{average fit } E[\\hat f] \\text{ and } f', [IP(4.5, 0)[0], -1.75, 0], { size: 18, color: '#cfcfcf' }),
     ...(await row(
       [
         '\\mathrm{Bias}^2',
@@ -1020,7 +1021,7 @@ async function insetFrame() {
       ],
       3.4,
       -2.45,
-      { size: 16 },
+      { size: 18 },
     )),
   ]);
   await play(o.map((m) => fadeIn(m, 0.4)));
@@ -1036,7 +1037,7 @@ async function insetBias(e, s) {
     [`\\text{degree } ${e.d}\\text{:}\\quad\\mathrm{Bias}^2`, '=', { t: f2(e.b2), k: 'b2', c: COL.bias }],
     3.4,
     -3.15,
-    { size: 17 },
+    { size: 19 },
   );
   S.inset = keep([fc, gc, gaps, r]);
   await play(fadeIn(fc, 0.3 * s), create(gc, 0.5 * s));
@@ -1048,13 +1049,13 @@ function chartAxes() {
   const o = [
     line(CP(-0.7, 0), CP(DMAX + 0.6, 0), C.grey, 2),
     line(CP(-0.7, 0), CP(-0.7, 4.1), C.grey, 2),
-    tex('\\text{degree } d', [CP(DMAX / 2, 0)[0], CG.oy - 0.55, 0], { size: 17, color: C.grey }),
+    tex('\\text{degree } d', [CP(DMAX / 2, 0)[0], CG.oy - 0.55, 0], { size: 20, color: C.grey }),
   ];
   for (const d of EX.map((e) => e.d))
-    o.push(tex(String(d), [CP(d, 0)[0], CG.oy - 0.25, 0], { size: 15, color: C.grey }));
+    o.push(tex(String(d), [CP(d, 0)[0], CG.oy - 0.25, 0], { size: 18, color: C.grey }));
   for (const e of [1, 2, 3, 4])
     o.push(
-      tex(String(e), [CP(-0.7, e)[0] - 0.2, CP(0, e)[1], 0], { size: 15, color: C.grey }),
+      tex(String(e), [CP(-0.7, e)[0] - 0.25, CP(0, e)[1], 0], { size: 18, color: C.grey }),
       line([CP(-0.7, e)[0] - 0.05, CP(0, e)[1], 0], [CP(-0.7, e)[0] + 0.05, CP(0, e)[1], 0], C.grey, 2),
     );
   return o;
@@ -1073,10 +1074,10 @@ async function tradeRow(e, slow) {
       ],
       TT.test,
       TR(e.d),
-      { size: 18 },
+      { size: 21 },
     ),
   );
-  const dl = keep(tex(String(e.d), [TT.d, TR(e.d), 0], { size: 18, color: C.grey }));
+  const dl = keep(tex(String(e.d), [TT.d, TR(e.d), 0], { size: 21, color: C.grey }));
   const s = slow ? 1 : 0.35;
   await play(
     fadeIn(dl, 0.3 * s),
@@ -1096,7 +1097,7 @@ async function tradeRow(e, slow) {
     y += v;
   }
   // up and to the right of the bar top, clear of the test-error line drawn later
-  const lab = keep(tex(f2(e.test), [CP(e.d, 0)[0] + 0.2, CP(0, e.test)[1] + 0.24, 0], { size: 14 }));
+  const lab = keep(tex(f2(e.test), [CP(e.d, 0)[0] + 0.2, CP(0, e.test)[1] + 0.24, 0], { size: 17 }));
   await fly([[r.byKey('test'), lab]], 0.6 * s);
   S.tr[e.d] = r;
 }
@@ -1111,7 +1112,7 @@ const tradeoff = [
       const o = keep([
         ...chartAxes(),
         ptitle('\\text{Error by degree, averaged over } x', CP(DMAX / 2, 0)[0], 3.45),
-        tex('d', [TT.d, 3.2, 0], { size: 18, color: C.grey }),
+        tex('d', [TT.d, 3.2, 0], { size: 21, color: C.grey }),
       ]);
       const h = keep(
         await row(
@@ -1126,7 +1127,7 @@ const tradeoff = [
           ],
           TT.test,
           3.2,
-          { size: 18 },
+          { size: 21 },
         ),
       );
       // legend: the names the course notes use
@@ -1145,7 +1146,7 @@ const tradeoff = [
               ],
               -6.4,
               2.9 - k * 0.36,
-              { size: 15 },
+              { size: 18 },
             ),
           ),
         );
@@ -1200,7 +1201,7 @@ const tradeoff = [
           ],
           TT.train,
           3.2,
-          { size: 18 },
+          { size: 21 },
         ),
       );
       await play(h.map((m) => fadeIn(m, 0.4)));
@@ -1221,7 +1222,7 @@ const tradeoff = [
             ],
             TT.train,
             TR(e.d),
-            { size: 18 },
+            { size: 21 },
           ),
         );
         await fillRow(
@@ -1241,11 +1242,11 @@ const tradeoff = [
     sub: 'Training error alone would always pick the most flexible model, so we evaluate models on new data.',
     run: async () => {
       const top = CP(0, EX[0].test)[1] + 0.75;
-      const u = keep(tex('\\text{underfitting}', [CP(0.5, 0)[0], top, 0], { size: 18, color: COL.bias }));
-      const o = keep(tex('\\text{overfitting}', [CP(7, 0)[0], top, 0], { size: 18, color: COL.var }));
+      const u = keep(tex('\\text{underfitting}', [CP(0.5, 0)[0], top, 0], { size: 21, color: COL.bias }));
+      const o = keep(tex('\\text{overfitting}', [CP(7, 0)[0], top, 0], { size: 21, color: COL.var }));
       const bp = CP(BEST, EX[BEST].test);
       const ar = keep(arrow([bp[0], bp[1] + 1.35, 0], [bp[0], bp[1] + 0.4, 0], C.yellow, 4));
-      const bl = keep(tex(`\\text{best: } d = ${BEST}`, [bp[0], bp[1] + 1.6, 0], { size: 18, color: C.yellow }));
+      const bl = keep(tex(`\\text{best: } d = ${BEST}`, [bp[0], bp[1] + 1.6, 0], { size: 21, color: C.yellow }));
       await play(fadeIn(u, 0.5), fadeIn(o, 0.5));
       await play(create(ar, 0.5), fadeIn(bl, 0.5));
       await play(S.tr[BEST].map((m) => indicate(m, C.yellow)));
