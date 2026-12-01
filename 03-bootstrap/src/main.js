@@ -764,7 +764,7 @@ const resample = [
   },
 ];
 
-// ════════════════════════════ 2. Bootstrapping a slope ════════════════════════════
+// ════════════════════════════ 2. Parameter inference ════════════════════════════
 // our random sample of n = 100 cars: weight x (lb) and mpg y
 const M = DATA.mpg;
 const N2 = M.weight.length;
@@ -990,8 +990,8 @@ async function clearRows() {
 const slope = [
   {
     fresh: true,
-    cap: 'A random sample of $n = 100$ cars, with weight $x$ (lb) and mpg $y$. We fit $\\hat y = \\theta_0 + \\theta_1 x$ by least squares.',
-    sub: 'The table lists rows 1 to 5 and row 100. The plot shows all 100 cars.',
+    cap: 'We model mpg as $Y = \\theta_0^* + \\theta_1^* x + \\epsilon$, where $x$ is weight (lb) and $\\epsilon$ is random error. The true parameters $\\theta_0^*$ and $\\theta_1^*$ are fixed and unknown.',
+    sub: 'Our data is one random sample of $n = 100$ cars. The table lists rows 1 to 5 and row 100. The plot shows all 100 cars.',
     run: async () => {
       resetState();
       S.dots = [];
@@ -1013,8 +1013,8 @@ const slope = [
     },
   },
   {
-    cap: 'The least-squares slope and intercept for our sample. This is our estimate $\\hat\\theta_1$ of the true slope $\\theta_1$.',
-    sub: `$\\hat\\theta_1$ is in mpg per lb. Each extra 1000 lb goes with about ${f1(-FIT2.t1 * 1000)} fewer mpg.`,
+    cap: 'We fit $\\hat y = \\theta_0 + \\theta_1 x$ by least squares. The fitted slope $\\hat\\theta_1$ is our estimate of the true slope $\\theta_1^*$.',
+    sub: `A different sample of 100 cars would give a different $\\hat\\theta_1$. $\\hat\\theta_1$ is in mpg per lb. Each extra 1000 lb goes with about ${f1(-FIT2.t1 * 1000)} fewer mpg.`,
     run: async () => {
       const fr = await fitRows(FIT2, S.tab.cols, true);
       S.fit0 = keep(fitLine(FIT2.t0, FIT2.t1, C.gold, 3.5));
@@ -1062,7 +1062,7 @@ const slope = [
   },
   {
     cap: 'Repeat until there are $B = 10{,}000$ resamples. The first 100 lines are drawn. They vary around the gold line from our sample.',
-    sub: 'Their histogram shows how much the slope varies from resample to resample.',
+    sub: 'Their histogram is the bootstrap distribution of $\\hat\\theta_1$. It approximates how $\\hat\\theta_1$ would vary across samples from the population.',
     run: async () => {
       await clearRows();
       const gl = keep(M.ghosts.slice(4, 100).map(([t0, t1]) => fitLine(t0, t1, GHOST, 1.5)));
@@ -1097,7 +1097,7 @@ const slope = [
     },
   },
   {
-    cap: 'The 95% confidence interval for $\\theta_1$ cuts 2.5% off each end of the 10,000 sorted slopes.',
+    cap: 'The 95% confidence interval for the true slope $\\theta_1^*$ cuts 2.5% off each end of the 10,000 sorted slopes.',
     sub: 'The ends are the 2.5th and 97.5th percentiles, as np.percentile computes them. Each falls between two sorted slopes.',
     run: async () => {
       S.w = await ciWork(
@@ -1108,7 +1108,7 @@ const slope = [
         S.cnt.byKey('n'),
         { size: 17, maxW: 7.6, vf: f6 },
       );
-      S.ci = keep(await row(ciPieces('95\\%\\ \\text{CI for } \\theta_1', CI2, f6), RX, 0.3, { size: 20 }));
+      S.ci = keep(await row(ciPieces('95\\%\\ \\text{CI for } \\theta_1^*', CI2, f6), RX, 0.3, { size: 20 }));
       await fillRow(S.ci, { lo: S.w.lo, hi: S.w.hi });
       await cutHist(H2, CI2, S.bars);
     },
@@ -1141,12 +1141,12 @@ const slope = [
     },
   },
   {
-    cap: 'Test $H_0: \\theta_1 = 0$ (weight has no linear effect on mpg) against $H_1: \\theta_1 \\ne 0$. The bootstrap interval does not contain 0, so we reject $H_0$ at the 5% level.',
+    cap: 'Test $H_0: \\theta_1^* = 0$ against $H_1: \\theta_1^* \\ne 0$. Under $H_0$, weight has no effect on mpg in the model. The bootstrap interval does not contain 0, so we reject $H_0$ at the 5% level.',
     sub: 'If 0 were inside the interval, we would fail to reject $H_0$. Here the whole interval is below 0, which is off the right end of the axis.',
     run: async () => {
       await drop([S.w.ms[0], S.pw.ms], 0.3);
       const h = keep(
-        await row(['H_0: \\theta_1 = 0', '\\quad\\text{vs}\\quad', 'H_1: \\theta_1 \\ne 0'], RX, 2.6, { size: 20 }),
+        await row(['H_0: \\theta_1^* = 0', '\\quad\\text{vs}\\quad', 'H_1: \\theta_1^* \\ne 0'], RX, 2.6, { size: 20 }),
       );
       await play(h.map((m) => fadeIn(m, 0.4)));
       const r = keep(
@@ -1261,7 +1261,7 @@ const PG_B = {
 
 const SECTIONS = [
   { id: 'resample', name: 'Resampling', group: 'Step by step', steps: resample },
-  { id: 'slope', name: 'Bootstrapping a slope', group: 'Step by step', steps: slope },
+  { id: 'slope', name: 'Parameter inference', group: 'Step by step', steps: slope },
   PG_B,
 ];
 

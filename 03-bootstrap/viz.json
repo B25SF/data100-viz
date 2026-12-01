@@ -1,8 +1,8 @@
 {
-  "title": "Bootstrap & Inference",
+  "title": "Bootstrap & Parameter Inference",
   "tabs": [
     { "id": "resample", "name": "Resampling", "group": "Step by step" },
-    { "id": "slope", "name": "Bootstrapping a slope", "group": "Step by step" },
+    { "id": "slope", "name": "Parameter inference", "group": "Step by step" },
     { "id": "pg-bootstrap", "name": "Bootstrap CI", "group": "Playgrounds" }
   ]
 }

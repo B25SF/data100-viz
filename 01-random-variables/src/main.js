@@ -830,7 +830,6 @@ const variance = [
       await play(h.map((m) => fadeIn(m, 0.4)));
       const sq = (S.sd = distPlot(DIE, [6.25, 2.25, 0.25, 0.25, 2.25, 6.25], SQ, -6.0, 0.35, 6, {
         scale: 0.36,
-        bw: 0.6,
         color: C.gold,
         pcol: C.gold,
         psize: 18,

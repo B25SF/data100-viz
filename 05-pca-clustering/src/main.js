@@ -1834,12 +1834,14 @@ function pfront() {
     scene.add(d.dot, d.lab);
   }
 }
-async function pcaCenteredBase() {
+async function pcaCenteredBase(withTable = true) {
   resetState();
   S.centered = true;
   await pcaPlot(true);
-  await pcaTable();
-  await pcaCenteredCol(false);
+  if (withTable) {
+    await pcaTable();
+    await pcaCenteredCol(false);
+  }
   const cross = tex('\\times', PW([0, 0]), { size: 30, color: C.red });
   scene.add(cross);
   S.crossC = cross;
@@ -2601,9 +2603,9 @@ function withChapters(chapters) {
   );
 }
 
-const PCA_WALKTHROUGH = {
-  id: 'pca',
-  name: 'PCA walkthrough',
+const PCA_INTUITION = {
+  id: 'pca-intuition',
+  name: 'PCA: visual intuition',
   group: 'PCA',
   steps: withChapters([
     [
@@ -2916,17 +2918,24 @@ const PCA_WALKTHROUGH = {
         },
       ],
     ],
+  ]),
+};
+
+const PCA_MATRICES = {
+  id: 'pca-matrices',
+  name: 'PCA: matrices',
+  group: 'PCA',
+  steps: withChapters([
     [
       'Latent factors & PCA plot',
       [
         {
-          cap: 'Now project every point onto the two PCs we just found, $\\mathbf{v}_1$ (PC1) and $\\mathbf{v}_2$ (PC2). The projections $z_1$ and $z_2$ are the latent factors.',
+          cap: 'Project every point onto the two PCs, $\\mathbf{v}_1$ (PC1) and $\\mathbf{v}_2$ (PC2). The projections $z_1$ and $z_2$ are the latent factors.',
           run: async () => {
-            if (S.pdots && S.paxes && S.pcen) {
-              await clearWork();
-              await pcaTable(true);
-              await pcaCenteredCol(true);
-            } else await pcaCenteredBase();
+            // first step of the tab: rebuild the centered plot instantly, then bring in the table
+            await silently(() => pcaCenteredBase(false));
+            await pcaTable(true);
+            await pcaCenteredCol(true);
             await pcZCols(true);
           },
         },
@@ -3309,7 +3318,7 @@ const PCA_PLAYGROUND = {
 };
 
 // ════════════════════════════ all tabs, in the order shown ════════════════════════════
-const SECTIONS = [PCA_WALKTHROUGH, PCA_PLAYGROUND, ...CLUSTERING_SECTIONS, HIER_PLAY];
+const SECTIONS = [PCA_INTUITION, PCA_MATRICES, PCA_PLAYGROUND, ...CLUSTERING_SECTIONS, HIER_PLAY];
 
 // ════════════════════════════ silhouette for every point + silhouette plot ════════════════════════════
 const dist = (a, b) => Math.sqrt(d2(PTS[a], PTS[b]));

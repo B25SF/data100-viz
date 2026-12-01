@@ -7,7 +7,7 @@ from where it was computed, so students can see where each value comes from.
 |---|---|
 | `01-random-variables` | Random variables, expectation, variance, sums, Bernoulli & binomial |
 | `02-bias-variance` | Estimators, bias and variance: many fits, the decomposition, the tradeoff |
-| `03-bootstrap` | Bootstrap: resampling, confidence intervals, testing a slope |
+| `03-bootstrap` | Bootstrap: resampling, confidence intervals, parameter inference for a slope |
 | `04-logistic-regression` | Predictions, cross-entropy, decision boundary, confusion matrix, ROC |
 | `05-pca-clustering` | PCA, K-means, hierarchical clustering, silhouette (Disc 13) |
 
@@ -70,7 +70,7 @@ All topics follow the same order (05 is older and longer):
 3. **Steps**: objects `{cap, sub, run, fresh}`. `cap` is the caption (`$…$` for math), `run` is the async
    animation, and `fresh: true` marks a step the scene can be rebuilt from when jumping.
 4. **`SECTIONS`**: the tabs, `{id, name, group, steps}`, in the order shown. A step can also carry `chapter`;
-   05 uses this, through `withChapters`, to split the PCA walkthrough into chapters.
+   05 uses this, through `withChapters`, to split the PCA tabs into chapters.
 5. **Navigation**: `goTo`, `openSection`, `renderChrome`.
 
 Example step:

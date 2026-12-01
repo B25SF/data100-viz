@@ -1822,6 +1822,7 @@ const ch5 = [
           col: C.white,
           objs: [line(RP(0, 0), RP(0, 1), C.white, 3.5), line(RP(0, 1), RP(1, 1), C.white, 3.5)],
           at: 1,
+          tag: tex('\\text{perfect}', [RP(0.5, 1)[0], RP(0, 1)[1] + 0.3, 0], { size: 18, color: C.white }),
         },
         {
           name: 'model 2',
@@ -1840,17 +1841,24 @@ const ch5 = [
           ],
           at: 0.8,
         },
-        { name: 'model 4', col: C.grey, objs: [line(RP(0, 0), RP(1, 1), C.grey, 3)], at: 0.1 },
+        {
+          name: 'model 4',
+          col: C.grey,
+          objs: [line(RP(0, 0), RP(1, 1), C.grey, 3)],
+          at: 0.1,
+          tag: tex('\\text{random}', RP(0.72, 0.62), { size: 18, color: C.grey }),
+        },
       ];
       const leg = [];
       for (const [k, c] of curves.entries()) {
-        keep(c.objs);
+        keep(c.objs, c.tag);
         const sw = keep(line([-6.5, 3.2 - k * 0.55, 0], [-6.0, 3.2 - k * 0.55, 0], c.col, 4));
         const nm = keep(tex(`\\text{${c.name}}`, [-5.25, 3.2 - k * 0.55, 0], { size: 22, color: c.col }));
         await play(
           c.objs.map((m) => create(m, 0.7)),
           create(sw, 0.4),
           fadeIn(nm, 0.4),
+          c.tag && fadeIn(c.tag, 0.4),
         );
         leg.push(nm);
       }

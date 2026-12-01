@@ -1,7 +1,8 @@
 {
   "title": "PCA & Clustering",
   "tabs": [
-    { "id": "pca", "name": "PCA walkthrough", "group": "PCA" },
+    { "id": "pca-intuition", "name": "PCA: visual intuition", "group": "PCA" },
+    { "id": "pca-matrices", "name": "PCA: matrices", "group": "PCA" },
     { "id": "pca-playground", "name": "PCA playground", "group": "PCA" },
     { "id": "kmeans", "name": "K-Means", "group": "Clustering" },
     { "id": "init", "name": "Initialization", "group": "Clustering" },

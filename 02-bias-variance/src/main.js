@@ -4,6 +4,7 @@ import {
   MathTex,
   Line,
   DashedLine,
+  Circle,
   Rectangle,
   Arrow,
   FunctionGraph,
@@ -751,7 +752,107 @@ function fitSteps(d) {
     },
   ];
 }
-const fits = [...fitSteps(LOW), ...fitSteps(HIGH)];
+// 2×2 targets: the center is f(x0), each dot is one prediction. Columns: low / high model variance. Rows: low / high model bias.
+const TG = { r: 1.1, xs: [-3.6, 1.6], ys: [2.0, -1.45], spread: [0.3, 0.75], shift: [0, 0.55] };
+// fixed dot pattern (a sunflower spiral), so every visit draws the same picture
+const OFF = [...Array(K).keys()].map((i) => {
+  const r = Math.sqrt((i + 0.5) / K),
+    a = i * 2.4;
+  return [r * Math.cos(a), r * Math.sin(a)];
+});
+async function targets() {
+  S.tg = [];
+  for (const [bi, cy] of TG.ys.entries())
+    for (const [vi, cx] of TG.xs.entries()) {
+      const s = TG.spread[vi],
+        sh = TG.shift[bi];
+      // high model bias moves the cluster up: the degree-1 predictions are too high
+      const ps = OFF.map(([u, v]) => [cx + 0.45 * sh + s * u, cy + sh + s * v, 0]);
+      const m = [ps.reduce((a, p) => a + p[0], 0) / K, ps.reduce((a, p) => a + p[1], 0) / K, 0];
+      const [lb, lv] = [bi, vi].map((j) => ['low', 'high'][j]);
+      const q = {
+        rings: [1, 2 / 3, 1 / 3].map(
+          (f) => new Circle({ radius: TG.r * f, color: C.grey, strokeWidth: 2, center: [cx, cy, 0] }),
+        ),
+        center: dot([cx, cy, 0], C.yellow, 0.07),
+        dots: ps.map((p) => dot(p, C.blue, 0.06)),
+        mean: dot(m, C.gold, 0.11),
+        lab: tex(`\\text{${lb} model bias, ${lv} model variance}`, [cx, cy - TG.r - 0.35, 0], {
+          size: 22,
+          color: '#cfcfcf',
+        }),
+        cx,
+        cy,
+      };
+      keep(q.rings, q.center, q.dots, q.mean, q.lab);
+      S.tg.push(q);
+    }
+  // legend: what each colour of dot is
+  const legend = [];
+  for (const [j, [c, t]] of [
+    [C.yellow, 'f(x_0)'],
+    [C.blue, '\\hat f_k(x_0)'],
+    [C.gold, 'E[\\hat f(x_0)]'],
+  ].entries())
+    legend.push(dot([4.9, 0.6 - j * 0.6, 0], c, 0.08), ...(await row([{ t, c }], 5.15, 0.6 - j * 0.6, { size: 24 })));
+  keep(legend);
+  await play(
+    S.tg.map((q) => [q.rings.map((m) => create(m, 0.6)), fadeIn(q.lab, 0.4)]),
+    legend.map((m) => fadeIn(m, 0.4)),
+  );
+  await play(S.tg.map((q) => q.dots.map((m) => fadeIn(m, 0.5))));
+  await play(S.tg.map((q) => fadeIn(q.mean, 0.4)));
+  // the true value last, so it is drawn on top
+  await play(S.tg.map((q) => fadeIn(q.center, 0.4)));
+}
+// the two models from this tab: degree 1 is high bias / low variance, degree 6 is low bias / high variance
+async function targetDegrees() {
+  const pick = [
+    [2, LOW],
+    [1, HIGH],
+  ]; // [index into S.tg (row * 2 + column), degree]
+  await play(
+    S.tg
+      .filter((_, i) => !pick.some(([j]) => j === i))
+      .map((q) => [q.rings, q.center, q.dots, q.mean, q.lab].flat().map((m) => recolor(m, C.dim, 0.5))),
+  );
+  for (const [i, d] of pick) {
+    const q = S.tg[i],
+      st = atX0(d);
+    const r = keep(
+      await row(
+        [
+          `\\text{degree ${d}:}\\quad\\mathrm{Bias}`,
+          '=',
+          { t: f1(st.b), c: COL.bias },
+          ',\\quad\\mathrm{Var}',
+          '=',
+          { t: f2(st.var), c: COL.var },
+        ],
+        q.cx,
+        q.cy - TG.r - 0.8,
+        { size: 22, align: 'center' },
+      ),
+    );
+    await fillRow(r);
+  }
+}
+const targetSteps = [
+  {
+    fresh: true,
+    cap: 'Model bias is the distance from the average prediction to $f(x_0)$. Model variance is the spread of the predictions around their average.',
+    sub: 'Each dot is a prediction $\\hat f_k(x_0)$ from a model fit on a different dataset. Model bias and model variance are separate, so all four combinations are possible.',
+    run: async () => {
+      await cleanSlate();
+      await targets();
+    },
+  },
+  {
+    cap: 'At $x_0 = 8$, the degree-1 fits have high model bias and low model variance. The degree-6 fits have low model bias and high model variance.',
+    run: targetDegrees,
+  },
+];
+const fits = [...fitSteps(LOW), ...fitSteps(HIGH), ...targetSteps];
 
 // ════════════════════════════ 3. Decomposition ════════════════════════════
 const DX = -6.6;
