@@ -603,7 +603,7 @@ function distPlot(vals, probs, plabs, x0, y0, w, opt = {}) {
           line([x0, y0, 0], [x0, yTop, 0], C.grey, 2),
           ...ticks.flatMap((t) => [
             line([x0 - 0.08, y0 + t * scale, 0], [x0, y0 + t * scale, 0], C.grey, 2),
-            tex(String(t), [x0 - 0.38, y0 + t * scale, 0], { size: 18, color: C.grey }),
+            tex(String(t), [x0 - 0.42, y0 + t * scale, 0], { size: 22, color: C.grey }),
           ]),
           tex(ylab, [x0, yTop + 0.28, 0], { size: 21, color: C.grey }),
         ]
@@ -785,9 +785,9 @@ const variance = [
         -6.0,
         -3.0,
         6,
-        { ticks: [0.1, 0.2], ylab: 'P(X = x)' },
+        { scale: 7, ticks: [0.1, 0.2], ylab: 'P(X = x)' },
       ));
-      const ttl = keep(ptitle('\\text{Fair die}', -1.5, -1.45));
+      const ttl = keep(ptitle('\\text{Fair die}', -1.5, -0.95));
       await play(fadeIn(ttl, 0.4));
       await showDist(d);
       const r = keep(

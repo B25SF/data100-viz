@@ -36,8 +36,9 @@
   #live { position:absolute; display:none; pointer-events:none; z-index:2; font-size:15px; line-height:1.55; color:#ddd; }
   #live .lv-h { color:#8a8a8a; font-size:13px; letter-spacing:.5px; margin:6px 0 2px; }
   #live .lv-t { border-collapse:collapse; font-size:13.5px; width:100%; }
-  #live .lv-t th { color:#777; font-weight:normal; text-align:left; padding:1px 6px 1px 0; }
-  #live .lv-t td { padding:1px 6px 1px 0; }
+  #live .lv-t th { color:#ddd; font-size:14.5px; line-height:1.25; font-weight:normal; text-align:left; vertical-align:bottom; padding:1px 5px 1px 0; }
+  #live .lv-t td { padding:1px 5px 1px 0; white-space:nowrap; }
+  #live .lv-t .katex { font-size:1.05em; }
   #live .lv-t tr.above td { color:#555; }
   #hud { position:absolute; inset:0; pointer-events:none; z-index:2; }
   #hud .hud-i { position:absolute; white-space:nowrap; color:#ddd; font-size:15px; }
@@ -91,7 +92,7 @@
     <div id="sub"></div>
     <div id="ans"></div>
     <div id="ctl"></div>
-    <div id="sbx"><button id="sbiter">Iterate</button> <button id="sbreset">Reset</button><span id="sbinfo"></span><span id="sbstatus"></span></div>
+    <div id="sbx"><button id="sbiter">Iterate</button> <button id="sbreset">Reset</button><span id="sbstatus"></span><span id="sbinfo"></span></div>
   </div>
   <div class="bar">
     <button id="prev">←</button>

@@ -380,10 +380,10 @@ let PG = { ox: -6.0, oy: -3.0, sx: 0.6, sy: 0.6 };
 const PP = (x, y) => [PG.ox + x * PG.sx, PG.oy + y * PG.sy, 0];
 function plotAxes() {
   const o = [line(PP(-0.5, 0), PP(9.5, 0), C.grey, 2), line(PP(-0.5, 0), PP(-0.5, 9.3), C.grey, 2)];
-  for (const x of XS) o.push(tex(String(x), [PP(x, 0)[0], PP(x, 0)[1] - 0.25, 0], { size: 18, color: C.grey }));
+  for (const x of XS) o.push(tex(String(x), [PP(x, 0)[0], PP(x, 0)[1] - 0.28, 0], { size: 22, color: C.grey }));
   for (const y of [2, 4, 6, 8])
     o.push(
-      tex(String(y), [PP(-0.5, y)[0] - 0.25, PP(0, y)[1], 0], { size: 18, color: C.grey }),
+      tex(String(y), [PP(-0.5, y)[0] - 0.27, PP(0, y)[1], 0], { size: 22, color: C.grey }),
       line([PP(-0.5, y)[0] - 0.05, PP(0, y)[1], 0], [PP(-0.5, y)[0] + 0.05, PP(0, y)[1], 0], C.grey, 2),
     );
   o.push(
@@ -1052,10 +1052,10 @@ function chartAxes() {
     tex('\\text{degree } d', [CP(DMAX / 2, 0)[0], CG.oy - 0.55, 0], { size: 20, color: C.grey }),
   ];
   for (const d of EX.map((e) => e.d))
-    o.push(tex(String(d), [CP(d, 0)[0], CG.oy - 0.25, 0], { size: 18, color: C.grey }));
+    o.push(tex(String(d), [CP(d, 0)[0], CG.oy - 0.28, 0], { size: 22, color: C.grey }));
   for (const e of [1, 2, 3, 4])
     o.push(
-      tex(String(e), [CP(-0.7, e)[0] - 0.25, CP(0, e)[1], 0], { size: 18, color: C.grey }),
+      tex(String(e), [CP(-0.7, e)[0] - 0.27, CP(0, e)[1], 0], { size: 22, color: C.grey }),
       line([CP(-0.7, e)[0] - 0.05, CP(0, e)[1], 0], [CP(-0.7, e)[0] + 0.05, CP(0, e)[1], 0], C.grey, 2),
     );
   return o;
@@ -1145,8 +1145,8 @@ const tradeoff = [
                 { t: name, c: col },
               ],
               -6.4,
-              2.9 - k * 0.36,
-              { size: 18 },
+              2.95 - k * 0.42,
+              { size: 22 },
             ),
           ),
         );

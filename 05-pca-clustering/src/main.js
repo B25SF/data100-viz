@@ -1591,7 +1591,7 @@ function hpRedraw() {
     `<div class="lv-h">Each row joins the two closest clusters. Linkage distance $= ${rule}$ over all point pairs (${st.linkage} linkage).</div>
     <table class="lv-t"><tr><th>merge</th><th>clusters joined</th><th>computed from</th><th>linkage distance</th><th>clusters left</th></tr>${rows}</table>
     <div class="lv-h">cut at ${st.cut.toFixed(2)} → <b style="color:${C.yellow}">K = ${groupsAtCut.length}</b></div>`,
-    { left: '35%', top: '3%', width: '30%' },
+    { left: '35%', top: '6%', width: '33.5%' },
   );
   st.groups = groupsAtCut.length;
   setHover(
@@ -3549,6 +3549,46 @@ async function silently(fn) {
   scene.render();
 }
 // ════════════════════════════ playground ════════════════════════════
+// Center labels for centers at cs: the first spot (lower right, upper right, lower left, ...) that stays
+// inside the plot and covers no point, point label or center. A label is moved inside the plot if none fits.
+const CL_SPOTS = [
+  [0.42, -0.32],
+  [0.42, 0.32],
+  [-0.42, -0.32],
+  [-0.42, 0.32],
+  [0, -0.38],
+  [0, 0.38],
+];
+function centerLabelSpots(cs) {
+  const box = (x, y, w, h) => [x - w, y - h, x + w, y + h];
+  const overlap = (a, b) =>
+    Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  // half width and height of a TeX label (getWidth can be NaN before it renders)
+  const half = (m, pad) =>
+    [m.getWidth(), m.getHeight()].map((v, i) => (Number.isFinite(v) && v > 0 ? v / 2 : [0.23, 0.1][i]) + pad);
+  const plot = box((X(LO) + X(HI)) / 2, (Y(LO) + Y(HI)) / 2, (X(HI) - X(LO)) / 2, (Y(HI) - Y(LO)) / 2);
+  const taken = [];
+  for (const n of Object.keys(S.kp)) {
+    const [x, y] = W(S.kp[n]),
+      [lx, ly] = labelPos2(n, S.kp[n]);
+    taken.push(box(x, y, 0.1, 0.1), box(lx, ly, ...half(S.pts[n].label, 0.05)));
+  }
+  for (const p of cs) taken.push(box(X(p[0]), Y(p[1]), 0.21, 0.21));
+  return S.centers.map((c, k) => {
+    const [cx, cy] = W(cs[k]),
+      [w, h] = half(c.label, 0);
+    let best = null;
+    for (const [dx, dy] of CL_SPOTS) {
+      const b = box(cx + dx, cy + dy, w, h);
+      const cost = taken.reduce((s, t) => s + overlap(b, t), 0) + 10 * (4 * w * h - overlap(b, plot));
+      if (!best || cost < best.cost - 1e-9) best = { cost, x: cx + dx, y: cy + dy };
+    }
+    const x = Math.min(plot[2] - w, Math.max(plot[0] + w, best.x)),
+      y = Math.min(plot[3] - h, Math.max(plot[1] + h, best.y));
+    taken.push(box(x, y, w, h));
+    return [x, y, 0];
+  });
+}
 function sandboxRedraw() {
   if (!S || !S.centers) return;
   const cs = S.centers.map((c) => c.p),
@@ -3557,6 +3597,8 @@ function sandboxRedraw() {
     S.pts[n].dot.setColor(CL_COL[a[n]]);
     S.pts[n].label.setColor(CL_COL[a[n]]);
   }
+  const spots = centerLabelSpots(cs);
+  S.centers.forEach((c, k) => c.label.moveTo(spots[k]));
   if (S.regions) scene.remove(...S.regions);
   if (S.bisector) scene.remove(S.bisector);
   S.regions = null;
@@ -3579,7 +3621,7 @@ function sandboxRedraw() {
           .join(', ')})`
       : '—';
   if (info)
-    info.innerHTML = `<span style="color:${C.blue}">c<sub>L</sub> = (${cs[0].map((v) => fmt(v, 1)).join(', ')}): {${g[0].join(', ') || '∅'}}, avg ${avg(g[0])}</span><br><span style="color:${C.red}">c<sub>R</sub> = (${cs[1].map((v) => fmt(v, 1)).join(', ')}): {${g[1].join(', ') || '∅'}}, avg ${avg(g[1])}</span><br>inertia = Σ d²(point, its center) = ${ds
+    info.innerHTML = `<span style="color:${C.blue}">c<sub>L</sub> = (${cs[0].map((v) => fmt(v)).join(', ')}): {${g[0].join(', ') || '∅'}}, avg ${avg(g[0])}</span><br><span style="color:${C.red}">c<sub>R</sub> = (${cs[1].map((v) => fmt(v)).join(', ')}): {${g[1].join(', ') || '∅'}}, avg ${avg(g[1])}</span><br>inertia = Σ d²(point, its center) = ${ds
       .map((x) => `<span style="color:${x.c}">${fmt(x.d)}</span>`)
       .join(' + ')} = <b>${fmt(ds.reduce((s, x) => s + x.d, 0))}</b>`;
   kmeansHover(S.kp);
@@ -3599,7 +3641,8 @@ async function sandboxIter() {
     if (S.bisector) scene.remove(S.bisector);
     S.regions = null;
     S.bisector = null;
-    await play(S.centers.flatMap((c, k) => [moveTo(c.shape, W(nc[k]), 0.8), moveTo(c.label, cLabelPos(nc[k]), 0.8)]));
+    const spots = centerLabelSpots(nc);
+    await play(S.centers.flatMap((c, k) => [moveTo(c.shape, W(nc[k]), 0.8), moveTo(c.label, spots[k], 0.8)]));
     S.centers.forEach((c, k) => {
       c.p = nc[k];
     });
@@ -3644,7 +3687,6 @@ host.addEventListener('pointermove', (ev) => {
       Math.min(HI, Math.max(LO, (p.y - PT.oy) / PT.s + LO)),
     ];
     drag.shape.moveTo(W(drag.p));
-    drag.label.moveTo(cLabelPos(drag.p));
     sandboxRedraw();
     setStatus('');
     tip.style.display = 'none';
@@ -3749,6 +3791,7 @@ function renderChrome() {
   $('ans').innerHTML = s.ans || '';
   $('ans').style.display = s.ans ? '' : 'none';
   $('sbx').style.display = s.sandbox ? '' : 'none';
+  $('kick').style.display = s.sandbox ? 'none' : ''; // the playground has no chapter line; this keeps it within one screen
   $('ctl').innerHTML = s.controls || '';
   for (const id of ['cap', 'sub', 'ans']) renderMathInElement($(id), KOPTS);
   $('prev').disabled = cur <= 0;
