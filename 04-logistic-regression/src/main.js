@@ -1877,7 +1877,7 @@ const ch5 = [
           }),
         );
         const lb = keep(
-          tex(f2(c.at), [RP(0.1, c.at)[0] + 0.42, RP(0.1, c.at)[1] - (k === 2 ? 0.2 : 0.18), 0], {
+          tex(f2(c.at), [RP(0.1, c.at)[0] + 0.42, RP(0.1, c.at)[1] + (k === 2 ? 0.22 : -0.18), 0], {
             size: 16,
             color: c.col,
           }),

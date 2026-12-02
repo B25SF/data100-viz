@@ -754,9 +754,9 @@ function fitSteps(d) {
 }
 // 2×2 targets: the center is f(x0), each dot is one prediction. Columns: low / high model variance. Rows: low / high model bias.
 const TG = { r: 1.1, xs: [-3.6, 1.6], ys: [2.0, -1.45], spread: [0.3, 0.75], shift: [0, 0.55] };
-// fixed dot pattern (a sunflower spiral), so every visit draws the same picture
+// fixed dot pattern (a sunflower spiral with an empty middle, so no dot hides f(x0)); every visit draws the same picture
 const OFF = [...Array(K).keys()].map((i) => {
-  const r = Math.sqrt((i + 0.5) / K),
+  const r = Math.sqrt((i + 3.5) / (K + 3)),
     a = i * 2.4;
   return [r * Math.cos(a), r * Math.sin(a)];
 });
@@ -767,7 +767,7 @@ async function targets() {
       const s = TG.spread[vi],
         sh = TG.shift[bi];
       // high model bias moves the cluster up: the degree-1 predictions are too high
-      const ps = OFF.map(([u, v]) => [cx + 0.45 * sh + s * u, cy + sh + s * v, 0]);
+      const ps = OFF.map(([u, v]) => [cx + sh + s * u, cy + sh + s * v, 0]);
       const m = [ps.reduce((a, p) => a + p[0], 0) / K, ps.reduce((a, p) => a + p[1], 0) / K, 0];
       const [lb, lv] = [bi, vi].map((j) => ['low', 'high'][j]);
       const q = {
