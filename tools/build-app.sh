@@ -2,10 +2,11 @@
 # Build one app into its dist/ folder.
 #   bash tools/build-app.sh 04-logistic-regression     (or, inside an app folder: npm run build)
 set -euo pipefail
+TOOLS=$(cd "$(dirname "$0")" && pwd)
 cd "${1:-.}"
 
 rm -rf dist && mkdir -p dist/katex/fonts
-npx esbuild src/main.js --bundle --format=esm --splitting --minify --outdir=dist --log-level=warning
+node "$TOOLS/bundle.mjs"   # main.js + chunks, and the shared MathJax in dist/lib/
 cp src/index.html dist/
 cp node_modules/katex/dist/katex.min.css dist/katex/
 cp node_modules/katex/dist/fonts/*.woff2 dist/katex/fonts/

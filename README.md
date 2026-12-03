@@ -50,13 +50,20 @@ NN-topic/
 shared/nav.js        URL #tab/step, contents panel, "All topics" link (bundled into every topic)
 shared/stage-fit.js  scales the text over the canvas with the canvas (narrow screens)
 tools/build-app.sh   builds one topic → NN-topic/dist/
+tools/bundle.mjs     the esbuild step of build-app.sh (see "Shared MathJax" below)
 tools/make-landing.mjs   writes the directory page from every viz.json
 tools/jump.py        screenshots of chosen steps (Playwright)
 tools/flycheck.py    checks every number lands on matching text (Playwright)
-build-all.sh         builds everything → site/
+build-all.sh         builds everything → site/, with shared files in site/lib/
 ```
 
 `dist/`, `site/` and `node_modules/` are build output and aren't committed.
+
+**Shared MathJax.** manim-web renders TeX with MathJax, an 11 MB file (3.6 MB gzipped). Instead of a copy
+inside every topic, `tools/bundle.mjs` points each topic at one shared `lib/mathjax-<hash>.js`, so a student
+downloads it once and every other topic takes it from the browser cache. In `site/` it lives in `site/lib/`;
+in a single topic's `dist/` it is `dist/lib/`, and the same `../lib/` import finds both. If a manim-web
+upgrade changes how it loads MathJax, the build stops with an error that says so.
 
 ## How `src/main.js` is organized
 
