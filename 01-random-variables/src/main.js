@@ -376,12 +376,19 @@ const rv = [
     cap: 'The distribution of $X$ lists each value $X$ can take and its probability. Each side of a fair coin has probability 1/2. The probabilities add up to 1.',
     run: async () => {
       const { outs, vals } = S.coin;
+      // "P = 1/2" in pieces, so only the 1/2 flies into the table
       const pl = keep(
-        outs.map((o) =>
-          tex('P = 1/2', [o.box.getCenter()[0], o.box.getCenter()[1] - 0.65, 0], { size: 20, color: C.teal }),
+        await Promise.all(
+          outs.map((o) =>
+            row(['P', '=', { t: '1/2', k: 'p' }], o.box.getCenter()[0], o.box.getCenter()[1] - 0.65, {
+              size: 20,
+              color: C.teal,
+              align: 'center',
+            }),
+          ),
         ),
       );
-      await play(pl.map((m) => fadeIn(m, 0.5)));
+      await play(pl.map((r) => r.map((m) => fadeIn(m, 0.5))));
       const TX = [RX + 0.6, RX + 2.6];
       const hdr = keep([
         tex('x', [TX[0], 0.55, 0], { size: 26, color: C.grey }),
@@ -402,7 +409,7 @@ const rv = [
         await fly(
           [
             [vals[k].lab, xv],
-            [pl[k], pv],
+            [pl[k].byKey('p'), pv],
           ],
           0.8,
         );
