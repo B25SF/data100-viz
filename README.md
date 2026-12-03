@@ -54,6 +54,8 @@ tools/bundle.mjs     the esbuild step of build-app.sh (see "Shared MathJax" belo
 tools/make-landing.mjs   writes the directory page from every viz.json
 tools/jump.py        screenshots of chosen steps (Playwright)
 tools/flycheck.py    checks every number lands on matching text (Playwright)
+tools/smoke.mjs      CI smoke test: every step of every topic in headless Chrome
+tools/check-size.mjs CI size check of site/
 build-all.sh         builds everything → site/, with shared files in site/lib/
 ```
 
@@ -103,12 +105,36 @@ note that a standalone `p` gets rewritten to `\mathit{p}` (the italic p glyph re
    course's lecture order.
 2. Change the title in `src/index.html` and `name` in `package.json`.
 3. Fill in `viz.json` (title and tabs). The `tabs` must match the `id`s in `SECTIONS`, and the build stops if one doesn't.
-4. Run `bash build-all.sh`.
+4. Add the folder to `directories` in `.github/dependabot.yml`.
+5. Run `bash build-all.sh` and `node tools/smoke.mjs site`.
 
 ## Testing tools
 
-Each page exposes `window.__goTo(tab, step, instant)`, `__cur()`, `__busy()`, `__scene` (the manim-web scene)
-and `__flyLog`, which the Python tools use:
+Each page exposes `window.__goTo(tab, step, instant)`, `__cur()`, `__busy()`, `__err` (the last error a step
+threw), `__scene` (the manim-web scene) and `__flyLog`, which the tools use.
+
+The smoke test and size check run on the whole built site and need nothing beyond Node and an installed
+Chrome or Edge (set `CHROME=/path/to/browser` to pick one). CI runs both on every push and pull request.
+
+```bash
+bash build-all.sh
+node tools/check-size.mjs site    # no topic carries its own MathJax; main.js stays under budget
+node tools/smoke.mjs site         # every step of every topic: no errors, failed requests or mismatched flights
+node tools/smoke.mjs site --play  # the same, played at normal speed, plus checks for visible jumps
+```
+
+The smoke test visits each step the way the `#tab/step` links do, so it catches steps that throw, requests that
+fail or leave the site (MathJax falling back to its CDN, say), numbers that fly onto different text, and broken
+links on the directory page. A failing topic's screenshot goes to `smoke-shots/`.
+
+With `--play` it presses → through every tab instead, so the animations students see actually run, and
+`tools/jumpwatch.js` watches for jumps. Every smooth change happens inside `scene.play()`, so anything visible
+that moves, pops in or out, changes size or color, or gets reset _between_ two animations (or after a step's
+last one) changed in a single frame. That catches setup code that moves something already on screen, a redraw
+that re-initializes state when the next step starts, and a flying copy swapped for different-looking text.
+A number that lands at a different size from the copy that flew is reported as a warning.
+
+The Python tools look at one topic in more detail:
 
 ```bash
 pip install playwright && playwright install chromium
@@ -117,10 +143,22 @@ python tools/jump.py 0:0,2:5                   # screenshots → tools/shots/
 python tools/flycheck.py
 ```
 
-## Hosting
+## CI and hosting
 
-`site/` is plain static files. `.github/workflows/pages.yml` builds it on every push. To publish it with
-GitHub Pages:
+`site/` is plain static files. `.github/workflows/pages.yml` runs on every push to `main` and every pull request:
+
+| Job | What it does |
+|---|---|
+| format | `prettier --check` (fix with `npx prettier@3 --write .`) |
+| build | `bash build-all.sh --ci`, then `tools/check-size.mjs` |
+| smoke | `tools/smoke.mjs` in headless Chrome; on failure, screenshots are attached to the run |
+| deploy | `main` only, once build and smoke pass: publishes to GitHub Pages, then checks every topic answers |
+
+A formatting problem doesn't hold back a deploy; a failing build or smoke test does, so a broken step never
+reaches students. Each run's summary page shows the size and smoke-test tables. Dependabot opens a weekly pull
+request for npm updates and a monthly one for GitHub Actions, and CI tests each before you merge.
+
+To publish with GitHub Pages:
 
 1. In Settings → Pages, set Source to "GitHub Actions".
 2. Add the Actions variable `PAGES_ENABLED` = `true`.

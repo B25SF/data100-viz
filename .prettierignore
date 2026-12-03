@@ -4,3 +4,5 @@ site/
 package-lock.json
 *.html
 *.md
+03-bootstrap/src/data.js
+smoke-shots/

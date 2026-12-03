@@ -1,26 +1,41 @@
-# Builds all three visualizations on every push (a CI check that everything still builds),
-# and deploys ./site to GitHub Pages once Pages is turned on:
-#   1. repo Settings → Pages → Source: "GitHub Actions"
-#   2. repo Settings → Secrets and variables → Actions → Variables: PAGES_ENABLED = true
-name: Deploy to GitHub Pages
+# Checks every push and pull request, and deploys main to GitHub Pages.
+#   format  Prettier check (fix locally with: npx prettier@3 --write .)
+#   build   bash build-all.sh, then tools/check-size.mjs
+#   smoke   tools/smoke.mjs: every step of every topic in headless Chrome
+#   deploy  main only, after build and smoke pass, then checks that the live site answers.
+#           Needs Pages turned on:
+#             1. repo Settings → Pages → Source: "GitHub Actions"
+#             2. repo Settings → Secrets and variables → Actions → Variables: PAGES_ENABLED = true
+# A formatting problem doesn't hold back a deploy; a failing build or smoke test does.
+name: CI and Pages
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes prettier@3 --check .
+
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,18 +44,70 @@ jobs:
           cache: npm
           cache-dependency-path: '*/package-lock.json'
       - run: bash build-all.sh --ci
-      - if: vars.PAGES_ENABLED == 'true'
-        uses: actions/upload-pages-artifact@v3
+      - run: node tools/check-size.mjs site
+      - uses: actions/upload-artifact@v4
         with:
+          name: site
           path: site
+          include-hidden-files: true # site/.nojekyll
+          retention-days: 7
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest # has Google Chrome installed
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - run: node tools/smoke.mjs site
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-shots
+          path: smoke-shots
+          if-no-files-found: ignore
 
   deploy:
-    needs: build
-    if: vars.PAGES_ENABLED == 'true'
+    needs: [build, smoke]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false # never stop a deploy halfway
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Check the live site
+        env:
+          URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          paths=("" $(cd site && ls -d [0-9][0-9]-*/) "lib/$(ls site/lib)")
+          for p in "${paths[@]}"; do
+            for try in 1 2 3 4 5 6; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "$URL$p")
+              [ "$code" = 200 ] && break
+              sleep 10
+            done
+            echo "$code $URL$p"
+            [ "$code" = 200 ] || exit 1
+          done

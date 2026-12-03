@@ -1,0 +1,25 @@
+# Weekly pull requests for dependency updates; CI builds and smoke-tests each one before you merge.
+# One pull request for all topics' npm packages (they share the same versions), one for GitHub Actions.
+# When adding a topic, add its folder to `directories`.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /01-random-variables
+      - /02-bias-variance
+      - /03-bootstrap
+      - /04-logistic-regression
+      - /05-pca-clustering
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ['*']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

@@ -9,6 +9,9 @@ site/
 tools/shots/*
 !tools/shots/.gitkeep
 
+# screenshots of failing topics from tools/smoke.mjs
+smoke-shots/
+
 # python
 __pycache__/
 *.pyc
